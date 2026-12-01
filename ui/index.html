@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GifHound</title>
+<style>
+:root{
+  --bg0:#020509; --bg1:#050d19;
+  --edge:rgba(150,210,255,.15); --edge2:rgba(150,215,255,.30);
+  --aqua:#3fd4ff; --aqua2:#0ea5f0; --teal:#2ff3cf; --lime:#9dff6e; --amber:#ffcf5a; --rose:#ff6f91;
+  --text:#dcf1ff; --dim:#86a9c0; --dim2:#557a92;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --tile:180px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg0);color:var(--text);font:13.5px/1.45 var(--font);-webkit-font-smoothing:antialiased;user-select:none}
+input,button,textarea,select{font:inherit;color:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:linear-gradient(90deg,rgba(120,200,255,.22),rgba(120,200,255,.12));border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* background: ClickHound's ocean, one notch darker */
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;
+  background:radial-gradient(800px 560px at 8% -12%,#0a2b46 0%,transparent 60%),radial-gradient(700px 560px at 108% 112%,#04262b 0%,transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg0) 70%)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.26;will-change:transform}
+.b1{width:440px;height:340px;left:-120px;top:-80px;background:#0a6fae;animation:d1 38s ease-in-out infinite alternate}
+.b2{width:420px;height:360px;right:-160px;top:45%;background:#08806b;opacity:.18;animation:d2 46s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(160px,160px) scale(1.15)}}
+@keyframes d2{to{transform:translate(-160px,-140px) scale(.9)}}
+.bubble{position:absolute;bottom:-50px;border-radius:50%;opacity:.7;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.6) 0 7%,rgba(160,235,255,.14) 18%,rgba(90,200,255,.04) 55%,rgba(150,230,255,.22) 72%,transparent 74%);
+  animation:rise linear infinite;will-change:transform}
+@keyframes rise{50%{transform:translate(14px,-55vh)}to{transform:translate(-8px,-115vh)}}
+
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:8px 10px 10px;gap:8px}
+.glass{background:linear-gradient(180deg,rgba(140,205,255,.075),rgba(80,160,230,.03) 40%,rgba(50,120,200,.025));
+  border:1px solid var(--edge);border-radius:15px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 30px rgba(0,0,0,.45);backdrop-filter:blur(12px) saturate(140%);position:relative}
+.glass::before{content:"";position:absolute;left:0;right:0;top:0;height:34px;pointer-events:none;border-radius:15px 15px 0 0;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0))}
+
+/* header */
+#top{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;flex:none;z-index:20}
+.orb{width:28px;height:28px;border-radius:50%;flex:none;position:relative;
+  background:radial-gradient(circle at 35% 30%,#fff 0 6%,#b8f3ff 14%,#3fd4ff 38%,#0a6fc0 70%,#04345f 100%);
+  box-shadow:0 0 12px rgba(63,212,255,.55),inset 0 -3px 6px rgba(0,30,60,.6)}
+.orb::after{content:"";position:absolute;left:18%;top:8%;width:64%;height:42%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0))}
+.logo{font-weight:600;font-size:15px;line-height:1.1;flex:none}
+.logo small{display:block;font-size:10px;font-weight:400;color:var(--dim);letter-spacing:1.6px;text-transform:uppercase}
+.spacer{flex:1}
+.iconbtn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid var(--edge);flex:none;position:relative;
+  background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.18),rgba(255,255,255,.02) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.iconbtn:hover{box-shadow:0 0 12px rgba(63,212,255,.4);border-color:var(--edge2)}
+.iconbtn svg{width:17px;height:17px;stroke:#bfeaff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn .badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;font-size:10.5px;font-weight:700;line-height:17px;text-align:center;
+  color:#3a0716;background:linear-gradient(180deg,#ffc2d1,#ff6f91 55%,#e04673);box-shadow:0 0 8px rgba(255,111,145,.6)}
+.iconbtn .badge:empty{display:none}
+
+/* search */
+#searchwrap{flex:1;min-width:200px;max-width:640px;position:relative}
+#search{width:100%;height:38px;border-radius:999px;border:1px solid var(--edge2);outline:none;padding:0 16px 0 40px;font-size:15px;
+  background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(5,20,35,.6));box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.06)}
+#search:focus{border-color:rgba(63,212,255,.7);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 0 14px rgba(63,212,255,.35)}
+#searchwrap>svg{position:absolute;left:14px;top:11px;width:16px;height:16px;stroke:var(--aqua);fill:none;stroke-width:2}
+.suggest{position:absolute;left:0;right:0;top:44px;z-index:30;padding:6px;display:none;flex-direction:column;gap:2px;
+  background:linear-gradient(180deg,rgba(10,26,44,.97),rgba(5,14,26,.97));border:1px solid var(--edge2);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.suggest.show{display:flex}
+.suggest div{padding:6px 12px;border-radius:9px;cursor:pointer;display:flex;justify-content:space-between}
+.suggest div small{color:var(--dim2)}
+.suggest div.on,.suggest div:hover{background:linear-gradient(180deg,rgba(63,212,255,.22),rgba(14,165,240,.12));color:#fff}
+
+/* segmented + chips (ClickHound) */
+.seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.4);border:1px solid var(--edge);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);flex:none}
+.seg button{border:0;background:none;padding:4px 11px;border-radius:999px;cursor:pointer;color:var(--dim);font-size:12.5px}
+.seg button:hover{color:var(--text)}
+.seg button.on{color:#04253d;font-weight:600;background:linear-gradient(180deg,#a6efff,#3fc9f5 50%,#20b3ea 51%,#6fdcff);box-shadow:0 0 10px rgba(63,212,255,.45),inset 0 1px 0 rgba(255,255,255,.7)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;border:1px solid var(--edge);cursor:pointer;font-size:12.5px;white-space:nowrap;
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.015));color:#cfeaff}
+.chip:hover{border-color:var(--edge2);box-shadow:0 0 8px rgba(63,212,255,.25)}
+.chip small{color:var(--dim2);font-size:11px}
+.chip.on{color:#04253d;font-weight:600;border-color:rgba(0,70,130,.9);background:linear-gradient(180deg,#b5f2ff,#45cbf6 50%,#21b2ea 51%,#7ee0ff)}
+.chip.on small{color:#0a4a6e}
+.chip.not{color:#ffd6e0;border-color:rgba(255,111,145,.6);background:linear-gradient(180deg,rgba(255,111,145,.3),rgba(255,111,145,.08));text-decoration:line-through}
+.chip .x{opacity:.6;font-weight:700;margin-left:2px}
+.chip .x:hover{opacity:1;color:var(--rose)}
+
+/* glossy buttons */
+.btn{border:1px solid rgba(160,220,255,.3);border-radius:999px;padding:6px 15px;cursor:pointer;white-space:nowrap;font-weight:600;font-size:13px;color:#dff4ff;position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.04) 50%,rgba(255,255,255,.015) 51%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 10px rgba(0,0,0,.3)}
+.btn:hover{border-color:var(--edge2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 12px rgba(63,212,255,.3)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.aqua{color:#03263f;border-color:rgba(0,70,130,.9);background:linear-gradient(180deg,#b5f2ff,#45cbf6 50%,#21b2ea 51%,#7ee0ff);box-shadow:0 0 12px rgba(63,212,255,.4),inset 0 1px 0 rgba(255,255,255,.75)}
+.btn.lime{color:#123b05;border-color:rgba(40,110,10,.9);background:linear-gradient(180deg,#d4ff9e 0%,#8fe65a 46%,#3fae1f 50%,#5cc935 78%,#a8f27a 100%);box-shadow:0 0 12px rgba(157,255,110,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+.btn.rose{color:#3a0716;border-color:rgba(140,20,50,.9);background:linear-gradient(180deg,#ffd0dc,#ff7f9d 50%,#e8456f 51%,#ff98b2);box-shadow:0 0 12px rgba(255,111,145,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+.btn.small{padding:3px 11px;font-size:12px}
+
+/* link box */
+#linkbar{display:flex;gap:8px;align-items:center;padding:8px 10px;flex:none}
+#linkbar .lab{font-size:10.5px;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase;font-weight:600;flex:none}
+.field{height:34px;border-radius:10px;border:1px solid var(--edge);outline:none;padding:0 12px;
+  background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(4,16,28,.6));box-shadow:inset 0 2px 5px rgba(0,0,0,.6)}
+.field:focus{border-color:rgba(63,212,255,.6)}
+textarea.field{height:auto;padding:8px 12px;resize:vertical}
+#linkin{flex:1;min-width:120px}
+#linktags{width:210px}
+#jobs{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px;flex:none}
+#jobs:empty{display:none}
+.job{display:flex;align-items:center;gap:7px;max-width:340px;padding:4px 10px 4px 8px;border-radius:999px;font-size:12px;border:1px solid var(--edge);background:rgba(0,0,0,.45)}
+.job span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job .led{width:9px;height:9px;border-radius:50%;flex:none;background:var(--dim2)}
+.job.working .led{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:pulse .6s ease-in-out infinite}
+.job.done .led,.job.dup .led{background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.job.failed{border-color:rgba(255,111,145,.45)}
+.job.failed .led{background:var(--rose);box-shadow:0 0 8px var(--rose)}
+.job.done,.job.dup{cursor:pointer}
+@keyframes pulse{50%{opacity:.35}}
+
+/* body: tags | grid | details */
+#main{flex:1;display:flex;gap:8px;min-height:0}
+#side{width:200px;flex:none;display:flex;flex-direction:column;padding:10px 8px 10px 12px;min-height:0}
+.h{font-size:10.5px;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase;font-weight:600;margin:2px 0 8px}
+#taglist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+.trow{display:flex;justify-content:space-between;align-items:center;padding:4px 9px;border-radius:9px;cursor:pointer;color:#c6e4f7;font-size:13px}
+.trow small{color:var(--dim2);font-size:11px}
+.trow:hover{background:rgba(63,212,255,.09)}
+.trow.on{background:linear-gradient(180deg,rgba(63,212,255,.25),rgba(14,165,240,.12));color:#fff}
+.trow.special{color:var(--amber)}
+#gridwrap{flex:1;min-width:0;display:flex;flex-direction:column;padding:8px 6px 8px 10px}
+#gridbar{display:flex;align-items:center;gap:8px;padding:0 4px 8px;flex:none;min-height:30px}
+#count{color:var(--dim);font-size:12.5px;white-space:nowrap}
+#gridbar>.hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.detail #gridbar>.hint{display:none}
+#grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:8px;align-content:start;padding:2px 6px 10px 2px}
+.tile{position:relative;border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid var(--edge);
+  background:radial-gradient(circle at 50% 30%,rgba(63,212,255,.07),rgba(0,0,0,.5));box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.tile::before{content:"";display:block;padding-top:100%} /* square tiles at any width */
+.tile img,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.tile::after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 30%)}
+.tile:hover{border-color:var(--edge2);box-shadow:0 0 16px rgba(63,212,255,.25),0 4px 14px rgba(0,0,0,.45)}
+.tile.cur{border-color:var(--aqua);box-shadow:0 0 0 2px rgba(63,212,255,.65),0 0 20px rgba(63,212,255,.45)}
+.tile.sel{border-color:var(--lime);box-shadow:0 0 0 2px rgba(157,255,110,.6)}
+.tile .tt{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;font-size:11.5px;color:#e6f6ff;background:linear-gradient(0deg,rgba(0,8,18,.9),rgba(0,8,18,0));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .12s}
+.tile:hover .tt,.tile.cur .tt{opacity:1}
+.tile .kind{position:absolute;top:6px;left:6px;font-size:9.5px;font-weight:700;letter-spacing:.8px;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.65);color:var(--teal);border:1px solid rgba(47,243,207,.35)}
+.tile .acts{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:opacity .12s}
+.tile:hover .acts{opacity:1}
+.tile .acts button{width:28px;height:28px;border-radius:50%;border:1px solid rgba(0,70,130,.9);cursor:pointer;display:grid;place-items:center;
+  background:linear-gradient(180deg,#a6efff,#3fc9f5 50%,#20b3ea 51%,#6fdcff);box-shadow:0 0 8px rgba(63,212,255,.5)}
+.tile .acts button svg{width:14px;height:14px;stroke:#03263f;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tile.flash{animation:flash .6s}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--lime),0 0 30px var(--lime)}}
+#empty{display:none;margin:auto;text-align:center;color:var(--dim);max-width:420px;line-height:1.6}
+#empty b{color:var(--text)}
+#empty.show{display:block}
+
+/* views: all / favourites / recently sent / rescued */
+#views{display:flex;gap:4px;flex:none}
+#views .chip.on.fav{color:#3a2600;border-color:rgba(140,90,0,.9);background:linear-gradient(180deg,#fff1b8,#ffcf5a 50%,#f0a81e 51%,#ffe08a);box-shadow:0 0 10px rgba(255,207,90,.45)}
+#views .chip.on.dead{color:#3a0716;border-color:rgba(140,20,50,.9);background:linear-gradient(180deg,#ffd0dc,#ff7f9d 50%,#e8456f 51%,#ff98b2)}
+/* the favourite marker: a glossy gold star in the corner */
+.star{position:absolute;top:5px;left:5px;width:26px;height:26px;z-index:2;filter:drop-shadow(0 0 6px rgba(255,200,60,.75)) drop-shadow(0 2px 2px rgba(0,0,0,.6));pointer-events:none;animation:starin .35s cubic-bezier(.3,1.6,.5,1)}
+.tile .star+.kind{left:34px}
+@keyframes starin{from{transform:scale(.2) rotate(-60deg);opacity:0}}
+.tile .acts button.faved svg{fill:#ffcf5a;stroke:#7a4b00}
+.ribbon{position:absolute;right:-1px;bottom:26px;font-size:9.5px;font-weight:700;letter-spacing:.6px;padding:1px 7px 1px 8px;border-radius:6px 0 0 6px;color:#3a0716;
+  background:linear-gradient(180deg,#ffd0dc,#ff7f9d 55%,#e8456f);box-shadow:0 0 8px rgba(255,111,145,.5);pointer-events:none}
+#rescue{margin-top:8px;padding:9px 11px;border-radius:12px;border:1px solid rgba(157,255,110,.28);background:linear-gradient(180deg,rgba(157,255,110,.10),rgba(47,243,207,.04));font-size:12px;color:#cfefe0;cursor:pointer;line-height:1.35}
+#rescue b{display:block;font-size:20px;color:var(--lime);text-shadow:0 0 10px rgba(157,255,110,.5);line-height:1.1}
+#rescue:hover{border-color:rgba(157,255,110,.5)}
+#rescue .bar{margin-top:6px}
+.sugchip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px dashed rgba(63,212,255,.45);font-size:12px;color:#aee6ff;cursor:pointer}
+.sugchip:hover{border-style:solid;background:rgba(63,212,255,.12);color:#fff}
+.pill{display:inline-block;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;margin-left:6px}
+.pill.dead{color:#3a0716;background:linear-gradient(180deg,#ffc2d1,#ff6f91)}
+.pill.ok{color:#123b05;background:linear-gradient(180deg,#d4ff9e,#8fe65a)}
+
+/* details */
+#detail{width:330px;flex:none;display:none;flex-direction:column;padding:12px;gap:10px;overflow:auto}
+#detail.show{display:flex}
+#dprev{flex:none;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.55);border:1px solid var(--edge);min-height:120px;display:grid;place-items:center;cursor:grab}
+#dprev img,#dprev video{max-width:100%;max-height:260px;display:block;pointer-events:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tagedit{display:flex;flex-wrap:wrap;gap:5px;padding:6px;border-radius:10px;border:1px solid var(--edge);background:rgba(0,0,0,.45);min-height:40px;position:relative;cursor:text}
+.tagedit input{flex:1;min-width:90px;border:0;outline:none;background:none;padding:3px 4px}
+.tagedit .suggest{top:calc(100% + 4px)}
+.meta{font-size:12px;color:var(--dim);display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+.meta b{font-weight:500;color:#cfeaff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+.meta a{color:var(--aqua);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text;cursor:pointer}
+.hint{font-size:12px;color:var(--dim2)}
+kbd{font:600 10.5px Consolas,monospace;padding:1px 6px;border-radius:5px;border:1px solid var(--edge2);background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.03));color:#cdeeff;box-shadow:0 1px 0 rgba(0,0,0,.4)}
+
+/* bulk bar */
+#bulk{display:none;align-items:center;gap:8px;padding:7px 10px;flex:none}
+#bulk.show{display:flex}
+
+/* modals */
+#veil{position:fixed;inset:0;z-index:50;background:rgba(0,4,10,.72);display:none;align-items:center;justify-content:center;padding:24px}
+#veil.show{display:flex}
+.modal{width:min(760px,100%);max-height:100%;display:none;flex-direction:column;padding:16px 18px;gap:12px;
+  background:linear-gradient(180deg,rgba(14,34,56,.96),rgba(4,12,24,.97))}
+.modal.show{display:flex}
+.modal h2{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:10px}
+.modal .body{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.modal .foot{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.drop{border:2px dashed var(--edge2);border-radius:14px;padding:22px;text-align:center;color:var(--dim);cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--aqua);color:var(--text);box-shadow:0 0 18px rgba(63,212,255,.2) inset}
+.flist{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto;padding-right:4px}
+.frow{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:8px;font-size:12.5px}
+.frow:hover{background:rgba(63,212,255,.07)}
+.frow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+.frow small{color:var(--dim2);flex:none}
+.frow .why{color:var(--rose);flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input[type=checkbox]{accent-color:var(--aqua);width:15px;height:15px}
+.group{font-size:11px;letter-spacing:1.4px;color:var(--teal);text-transform:uppercase;font-weight:600;margin:8px 0 2px;display:flex;align-items:center;gap:8px}
+.dupe{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dupe>div{display:flex;flex-direction:column;gap:6px;align-items:center}
+.dupe .pv{width:100%;aspect-ratio:1.4;border-radius:12px;background:rgba(0,0,0,.55);border:1px solid var(--edge);display:grid;place-items:center;overflow:hidden}
+.dupe .pv img,.dupe .pv video{max-width:100%;max-height:100%}
+.set{display:grid;grid-template-columns:180px 1fr;gap:12px 16px;align-items:center}
+.set label{color:var(--dim)}
+.toggle{width:38px;height:20px;border-radius:999px;position:relative;cursor:pointer;border:1px solid var(--edge2);background:rgba(0,0,0,.5);flex:none}
+.toggle::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff,#9fb8c8);transition:left .2s}
+.toggle.on{background:linear-gradient(180deg,#5fe0ff,#0d9be0);border-color:rgba(0,70,130,.9);box-shadow:0 0 10px rgba(63,212,255,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+.toggle.on::after{left:20px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:999px;background:linear-gradient(90deg,var(--aqua2),var(--teal));outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;cursor:pointer;border:1px solid rgba(0,70,130,.9);background:radial-gradient(circle at 40% 30%,#fff 0 15%,#9eeaff 40%,#1fa6ea 100%);box-shadow:0 0 8px rgba(63,212,255,.6)}
+.bar{height:8px;border-radius:999px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid var(--edge)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--aqua2),var(--teal))}
+
+/* telegram import */
+.routes{display:flex;flex-direction:column;gap:12px}
+.route{border:1px solid var(--edge);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01))}
+.rhead{display:flex;gap:10px;align-items:flex-start}
+.rhead small{display:block;color:var(--dim);font-size:12.5px}
+.rnum{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:12px;color:#03263f;background:radial-gradient(circle at 35% 30%,#fff 0 10%,#9eeaff 35%,#1fa6ea 100%);box-shadow:0 0 8px rgba(63,212,255,.5)}
+.tagpill{margin-left:auto;flex:none;font-size:10.5px;font-weight:700;letter-spacing:.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--edge2);color:var(--dim)}
+.tagpill.lime{color:#123b05;border-color:rgba(40,110,10,.9);background:linear-gradient(180deg,#d4ff9e,#8fe65a 50%,#5cc935)}
+.guide{border-radius:10px;background:rgba(0,0,0,.35);border:1px solid var(--edge);padding:6px 12px}
+.guide summary{cursor:pointer;color:var(--aqua);font-weight:600;font-size:12.5px;padding:3px 0}
+.guide ol{margin:6px 0 4px;padding-left:20px;line-height:1.7;font-size:13px}
+.guide a{color:var(--aqua);cursor:pointer;text-decoration:underline}
+.guide code,.hint code{font:12px Consolas,monospace;color:#cdeeff}
+.tgform{display:flex;gap:6px;flex-wrap:wrap}
+.tgform .field{flex:1;min-width:140px}
+
+/* toasts */
+#toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{padding:8px 16px;border-radius:999px;font-size:13px;color:#e8f7ff;border:1px solid var(--edge2);background:linear-gradient(180deg,rgba(18,46,72,.97),rgba(6,18,32,.97));box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 14px rgba(63,212,255,.2);animation:tin .18s}
+.toast.err{border-color:rgba(255,111,145,.6);box-shadow:0 8px 24px rgba(0,0,0,.6),0 0 14px rgba(255,111,145,.25)}
+.toast.ok{border-color:rgba(157,255,110,.5)}
+@keyframes tin{from{transform:translateY(8px);opacity:0}}
+#dropall{position:fixed;inset:10px;z-index:70;border:3px dashed var(--aqua);border-radius:18px;background:rgba(2,14,26,.75);display:none;place-items:center;font-size:20px;color:#fff;pointer-events:none}
+#dropall.show{display:grid}
+
+/* picker mode: the hotkey brought us up */
+body.picker #search{border-color:var(--lime);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 0 18px rgba(157,255,110,.35)}
+#pickhint{display:none;color:var(--lime);font-size:12.5px}
+body.picker #pickhint{display:inline}
+</style>
+</head>
+<body>
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div></div>
+<div id="app">
+  <div id="top" class="glass">
+    <div class="orb"></div>
+    <div class="logo">GifHound<small>GIF library</small></div>
+    <div id="searchwrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="search" placeholder="Search tags…  (cat dance, -sad, &quot;thumbs up&quot;)" autocomplete="off" spellcheck="false">
+      <div id="ssug" class="suggest"></div>
+    </div>
+    <div class="seg" id="sort">
+      <button data-s="recent">Recent</button><button data-s="used">Most used</button><button data-s="newest">Newest</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="iconbtn" id="bImport" title="Import (Discord data package)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg></div>
+    <div class="iconbtn" id="bDupes" title="Find duplicates"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="11" height="11" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5"/></svg></div>
+    <div class="iconbtn" id="bFailed" title="Links that couldn't be saved"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/><path d="M3 3l18 18"/></svg><span class="badge" id="failN"></span></div>
+    <div class="iconbtn" id="bSettings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div>
+  </div>
+
+  <div id="linkbar" class="glass">
+    <span class="lab">Add</span>
+    <input id="linkin" class="field" placeholder="Paste GIF links here (Tenor, Giphy, Discord, any .gif). Several at once is fine." spellcheck="false">
+    <input id="linktags" class="field" placeholder="tags for these (optional)" spellcheck="false">
+    <button class="btn lime" id="bSave">Save copies</button>
+  </div>
+  <div id="jobs"></div>
+
+  <div id="bulk" class="glass">
+    <b id="bulkN"></b>
+    <input id="bulkTag" class="field" placeholder="tag" style="width:180px">
+    <button class="btn aqua small" id="bulkAdd">Add tag</button>
+    <button class="btn small" id="bulkRem">Remove tag</button>
+    <div class="spacer"></div>
+    <button class="btn rose small" id="bulkDel">Delete</button>
+    <button class="btn small" id="bulkClear">Clear selection</button>
+  </div>
+
+  <div id="main">
+    <div id="side" class="glass">
+      <div class="h">Tags</div>
+      <div id="taglist"></div>
+      <div id="rescue" title="GifHound checks whether the links your GIFs came from still work"></div>
+    </div>
+    <div id="gridwrap" class="glass">
+      <div id="gridbar">
+        <div id="views">
+          <span class="chip on" data-v="">All</span>
+          <span class="chip fav" data-v="fav">★ Favourites <small id="vFav"></small></span>
+          <span class="chip" data-v="sent">Recently sent <small id="vSent"></small></span>
+          <span class="chip dead" data-v="dead" id="vDeadChip" style="display:none">Rescued <small id="vDead"></small></span>
+        </div>
+        <span id="count"></span><span id="pickhint">Picker: arrows to choose, <kbd>Enter</kbd> pastes, <kbd>Esc</kbd> goes back</span>
+        <div class="spacer"></div>
+        <span class="hint"><kbd>Enter</kbd> copy · <kbd>Ctrl</kbd>+click select many · drag a GIF out into Discord</span>
+      </div>
+      <div id="grid"></div>
+      <div id="empty"></div>
+    </div>
+    <div id="detail" class="glass"></div>
+  </div>
+</div>
+
+<div id="veil">
+  <div class="modal glass" id="mImport">
+    <h2><div class="orb" style="width:20px;height:20px"></div>Import saved GIFs<div class="spacer"></div>
+      <div class="seg" id="impTabs"><button data-t="discord" class="on">Discord</button><button data-t="telegram">Telegram</button></div></h2>
+    <div class="body" id="paneDiscord">
+      <div class="hint" style="font-size:13px;color:var(--dim)">Drop your <b>Discord data package</b> zip here (Discord: Settings → Data &amp; Privacy → Request all of my data).
+        GifHound looks through it for GIF links: your favourites first, then GIFs you've sent. You can also drop any text or JSON file full of links.</div>
+      <div class="drop" id="impDrop">Drop the zip here, or click to choose it</div>
+      <input type="file" id="impFile" hidden>
+      <div id="impStatus" class="hint"></div>
+      <div id="impList" class="flist"></div>
+    </div>
+    <div class="foot" id="footDiscord">
+      <input id="impTag" class="field" placeholder="tag them (optional)" style="width:190px">
+      <div class="spacer"></div>
+      <span id="impSel" class="hint"></span>
+      <button class="btn" data-close>Close</button>
+      <button class="btn lime" id="impGo" disabled>Save selected</button>
+    </div>
+    <div class="body" id="paneTelegram" style="display:none">
+      <div class="routes">
+        <div class="route">
+          <div class="rhead"><span class="rnum">1</span><div><b>Your saved GIFs</b><small>The GIFs in your Telegram GIF panel. Only this route can get them.</small></div><span class="tagpill lime">Recommended</span></div>
+          <details class="guide"><summary>How to get your API ID (2 minutes, once)</summary>
+            <ol>
+              <li>Open <a data-href="https://my.telegram.org">my.telegram.org</a> and log in with your phone number. Telegram sends the code to your Telegram app.</li>
+              <li>Click <b>API development tools</b>.</li>
+              <li>Fill in <b>App title</b> (e.g. GifHound) and <b>Short name</b> (e.g. gifhound). Platform: <b>Desktop</b>. The rest can stay empty. Click <b>Create application</b>.</li>
+              <li>Copy <b>App api_id</b> and <b>App api_hash</b> into the boxes below.</li>
+            </ol>
+            <p class="hint">This is Telegram's official way for apps like this to connect. Your API hash and login stay on this PC, in GifHound's <code>data</code> folder, and are only used to talk to Telegram. Telegram keeps your 200 most recent saved GIFs.</p>
+          </details>
+          <div id="tgForm" class="tgform">
+            <input id="tgId" class="field" placeholder="API ID (numbers)" inputmode="numeric" spellcheck="false">
+            <input id="tgHash" class="field" placeholder="API hash (32 characters)" spellcheck="false">
+            <input id="tgPhone" class="field" placeholder="Phone, with + and country code" spellcheck="false">
+          </div>
+          <div id="tgAsk" class="tgform" style="display:none"><input id="tgAnswer" class="field" spellcheck="false" autocomplete="off"><button class="btn aqua" id="tgSend">Continue</button></div>
+          <div id="tgMsg" class="hint"></div>
+          <div class="bar" id="tgBar" style="display:none"><i></i></div>
+          <div class="row"><button class="btn aqua" id="tgGo">Connect &amp; import</button><button class="btn small" id="tgStop" style="display:none">Stop</button><div class="spacer"></div><button class="btn small" id="tgOut" style="display:none">Log out of Telegram</button></div>
+        </div>
+        <div class="route">
+          <div class="rhead"><span class="rnum">2</span><div><b>GIFs from your chats</b><small>From a Telegram Desktop export. Does <u>not</u> include your saved GIFs panel (Telegram leaves it out of exports).</small></div><span class="tagpill">No login</span></div>
+          <details class="guide"><summary>How to export from Telegram Desktop</summary>
+            <ol>
+              <li>In Telegram Desktop open <b>Settings → Advanced → Export Telegram data</b>.</li>
+              <li>Tick the chats you want (personal, groups…). Under <b>Media</b>, tick only <b>Animated GIFs</b> to keep it small.</li>
+              <li>Set <b>Format</b> to <b>Machine-readable JSON</b>.</li>
+              <li>Set <b>Download path</b> to a folder on your E: drive (Telegram uses <code>Downloads</code> on C: by default).</li>
+              <li>Click <b>Export</b>, wait for it to finish, then choose that export folder below.</li>
+            </ol>
+            <p class="hint">To export one chat only: open the chat, click <b>⋮ → Export chat history</b>, tick <b>GIFs</b>, choose <b>JSON</b>.</p>
+          </details>
+          <div class="row"><button class="btn aqua" id="tgDirBtn">Choose export folder</button><label class="row hint" style="gap:6px"><input type="checkbox" id="tgChatTag">Tag each GIF with its chat's name</label></div>
+          <input type="file" id="tgDir" webkitdirectory hidden>
+          <div id="tgDirMsg" class="hint"></div>
+          <div class="bar" id="tgDirBar" style="display:none"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="foot" id="footTelegram" style="display:none"><div class="spacer"></div><button class="btn" data-close>Close</button></div>
+  </div>
+
+  <div class="modal glass" id="mFailed">
+    <h2>Links that couldn't be saved</h2>
+    <div class="body"><div class="hint">These were dead, expired or not a GIF. Discord links expire after about a day: posting the GIF in Discord again gives a fresh link you can paste in.</div>
+      <div id="failList" class="flist"></div></div>
+    <div class="foot"><button class="btn rose small" id="failClear">Clear list</button><div class="spacer"></div><button class="btn" data-close>Close</button><button class="btn aqua" id="failRetry">Retry all</button></div>
+  </div>
+
+  <div class="modal glass" id="mDupes">
+    <h2>Possible duplicates <span class="hint" id="dupeN"></span></h2>
+    <div class="body" id="dupeBody"></div>
+    <div class="foot"><button class="btn" data-close>Close</button></div>
+  </div>
+
+  <div class="modal glass" id="mSettings">
+    <h2>Settings</h2>
+    <div class="body">
+      <div class="set">
+        <label>Quick picker hotkey</label><div class="row"><input id="sHotkey" class="field" style="width:160px"><span class="hint" id="sHotErr">Applies next time GifHound starts.</span></div>
+        <label>Enter pastes for me</label><div class="row"><div class="toggle" id="sAuto"></div><span class="hint">In the picker, Enter puts the GIF straight into the app you were in.</span></div>
+        <label>Send videos as real GIFs</label><div class="row"><div class="toggle" id="sAsGif"></div><span class="hint">Discord shows MP4s with a play button. This converts them to looping GIFs.</span></div>
+        <label>Upload size limit</label><div class="seg" id="sMax"><button data-v="10">10 MB (free)</button><button data-v="50">50 MB</button><button data-v="500">500 MB (Nitro)</button></div>
+        <label>Tile size</label><input type="range" id="sTile" min="110" max="320" step="10">
+        <label>ffmpeg (for conversion)</label><div class="row"><span id="sFf"></span><button class="btn small aqua" id="sFfGo">Download ffmpeg</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sFfBar"><i></i></div></div>
+        <label>Backup</label><div class="row"><button class="btn small lime" id="sBackup">Back up now</button><button class="btn small" id="sBackups">Open backups</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sBkBar"><i></i></div><span class="hint" id="sBkNote">Zips every GIF, tag and setting into the backups folder.</span></div>
+        <label>Dead-link checker</label><div class="row"><button class="btn small" id="sLinks">Check links now</button><span class="hint" id="sLinkNote"></span></div>
+        <label>Everything is stored in</label><div class="row"><b id="sRoot" style="font-weight:500;user-select:text"></b><button class="btn small" id="sOpen">Open folder</button></div>
+      </div>
+    </div>
+    <div class="foot"><span class="hint" id="sVer"></span><div class="spacer"></div><button class="btn aqua" data-close>Done</button></div>
+  </div>
+</div>
+<div id="dropall">Drop GIFs or links to save them</div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STAR=`<svg class="star" viewBox="0 0 24 24"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".48" stop-color="#ffd54a"/><stop offset=".52" stop-color="#f3a614"/><stop offset="1" stop-color="#ffcf5a"/></linearGradient></defs><path d="M12 1.8l3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 17.6l-6.2 3.3L7 14l-5-4.9 6.9-1z" fill="url(#sg)" stroke="#8a5300" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 3.6l2.3 4.7 5.1.8-1.6 1.6C14 9.4 9.6 9.6 6 11.3L4.6 9.1l5.1-.8z" fill="#fff" opacity=".55"/></svg>`;
+const IC={star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'};
+
+async function api(path,body,raw){
+  const o=body===undefined?{}:{method:"POST",headers:{"X-GH":"1"}};
+  if(body!==undefined){ if(raw){o.body=body} else {o.headers["Content-Type"]="application/json";o.body=JSON.stringify(body)} }
+  const r=await fetch("/api/"+path,o); const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||r.statusText); return j;
+}
+function toast(msg,kind){const t=document.createElement("div");t.className="toast "+(kind||"");t.textContent=msg;$("#toasts").append(t);setTimeout(()=>t.remove(),kind==="err"?5200:2600)}
+
+/* ---------- bubbles ---------- */
+for(let i=0;i<14;i++){const b=document.createElement("div");b.className="bubble";const s=8+Math.random()*26;
+  Object.assign(b.style,{width:s+"px",height:s+"px",left:Math.random()*100+"%",animationDuration:(22+Math.random()*30)+"s",animationDelay:(-Math.random()*40)+"s"});$("#bg").append(b)}
+
+/* ---------- state ---------- */
+const S={view:"",gifs:[],tags:[],q:"",sort:"recent",cur:-1,sel:new Set(),detail:null,settings:{},state:{},picker:false,activeTags:[]};
+
+async function loadState(){S.state=await api("state");S.settings=S.state.settings;S.sort=S.settings.sort||"recent";
+  document.documentElement.style.setProperty("--tile",(S.settings.tileSize||180)+"px");
+  $("#failN").textContent=S.state.failed||"";
+  $$("#sort button").forEach(b=>b.classList.toggle("on",b.dataset.s===S.sort));
+  if(S.state.hotkeyErr) toast(S.state.hotkeyErr,"err");
+}
+let loadSeq=0;
+async function load(keepCur){
+  const seq=++loadSeq;
+  let sort=S.q.trim()?"relevance":S.sort, q=S.q;
+  if(S.view){q=(q+" is:"+S.view).trim(); if(S.view==="sent"&&!S.q.trim()) sort="recent"}
+  const [gifs,tags]=await Promise.all([api("gifs?q="+encodeURIComponent(q)+"&sort="+sort),api("tags?n=500")]);
+  if(seq!==loadSeq) return;
+  S.gifs=gifs; S.tags=tags;
+  if(!keepCur) S.cur=gifs.length?0:-1; else S.cur=Math.min(S.cur,gifs.length-1);
+  for(const id of [...S.sel]) if(!gifs.some(g=>g.id===id)) S.sel.delete(id);
+  renderTags(); renderGrid(); renderBulk(); renderCounts();
+  if(S.detail){const g=gifs.find(x=>x.id===S.detail);if(g)renderDetail(g)}
+}
+
+/* ---------- views + rescue stats ---------- */
+async function renderCounts(){
+  try{const [f,u,d]=await Promise.all([api("gifs?q=is:fav"),api("gifs?q=is:sent"),api("gifs?q=is:dead")]);
+    $("#vFav").textContent=f.length||"";$("#vSent").textContent=u.length||"";$("#vDead").textContent=d.length||"";
+    $("#vDeadChip").style.display=d.length?"":"none";}catch(e){}
+  renderRescue();
+}
+$("#views").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;S.view=c.dataset.v;$$("#views .chip").forEach(x=>x.classList.toggle("on",x===c));load()});
+let linkProg=null;
+function renderRescue(){
+  const st=S.state.links||{}, el=$("#rescue");
+  if(linkProg){el.innerHTML=`Checking links… ${linkProg.done}/${linkProg.total}<div class="bar"><i style="width:${100*linkProg.done/Math.max(1,linkProg.total)}%"></i></div>`;return}
+  if(!st.linked){el.style.display="none";return}
+  el.style.display="";
+  if(!st.checked){el.innerHTML=`<span style="color:var(--dim)">Link check runs weekly.</span> Click to check now.`;return}
+  el.innerHTML=st.dead?`<b>${st.dead} rescued</b>GIF${st.dead===1?"":"s"} whose original link has died since you saved ${st.dead===1?"it":"them"}. GifHound kept the copy.`
+    :`<b>All ${st.ok} alive</b>Every saved GIF's link still works. GifHound checks weekly.`;
+}
+$("#rescue").onclick=()=>{const st=S.state.links||{};if(st.dead&&!linkProg){S.view="dead";$$("#views .chip").forEach(x=>x.classList.toggle("on",x.dataset.v==="dead"));load()}else startLinkCheck()};
+async function startLinkCheck(){try{const r=await api("links/check",{});if(r.started){linkProg={done:0,total:1};renderRescue();toast("Checking every saved link…")}}catch(e){toast(e.message,"err")}}
+
+/* ---------- tags sidebar ---------- */
+function termsIn(q){return (q.match(/"[^"]*"|\S+/g)||[]).map(t=>t.replace(/"/g,"").toLowerCase())}
+function renderTags(){
+  const terms=termsIn(S.q);
+  const untagged=S.state.count!==undefined;
+  let h=`<div class="trow special ${terms.includes("is:untagged")?"on":""}" data-t="is:untagged"><span>Untagged</span></div>`;
+  h+=`<div class="trow ${!S.q.trim()?"on":""}" data-t=""><span>All GIFs</span></div>`;
+  for(const t of S.tags) h+=`<div class="trow ${terms.includes(t.tag)?"on":""}" data-t="${esc(t.tag)}" title="Right-click to rename"><span>${esc(t.tag)}</span><small>${t.count}</small></div>`;
+  $("#taglist").innerHTML=h;
+}
+$("#taglist").addEventListener("click",e=>{const r=e.target.closest(".trow");if(!r)return;const t=r.dataset.t;
+  if(!t){setQuery("");return}
+  const term=t.includes(" ")?`"${t}"`:t; const terms=termsIn(S.q);
+  if(terms.includes(t)) setQuery(S.q.replace(term,"").replace(/\s+/g," ").trim()); else setQuery((S.q.trim()+" "+term).trim());
+});
+$("#taglist").addEventListener("contextmenu",e=>{const r=e.target.closest(".trow");if(!r||!r.dataset.t||r.dataset.t.startsWith("is:"))return;e.preventDefault();
+  const from=r.dataset.t;r.innerHTML=`<input class="field" style="height:26px;width:100%" value="${esc(from)}">`;const i=r.querySelector("input");i.focus();i.select();
+  const done=async ok=>{if(ok&&i.value.trim()&&i.value.trim()!==from){try{await api("tag/rename",{from,to:i.value});toast("Tag renamed","ok")}catch(err){toast(err.message,"err")}}load(true)};
+  i.onkeydown=ev=>{if(ev.key==="Enter")done(true);if(ev.key==="Escape")done(false);ev.stopPropagation()};i.onblur=()=>done(true);
+});
+function setQuery(q){S.q=q;$("#search").value=q;load()}
+
+/* ---------- grid ---------- */
+const io=new IntersectionObserver(es=>{for(const e of es){const el=e.target.querySelector("img,video");if(!el)continue;
+  if(e.isIntersecting){ if(!el.src) el.src=el.dataset.src; if(el.tagName==="VIDEO") el.play().catch(()=>{}) }
+  else if(el.tagName==="VIDEO") el.pause()}},{root:$("#grid"),rootMargin:"300px"});
+function mediaEl(g,eager){
+  const src="/media/"+encodeURIComponent(g.file);
+  if(g.ext==="mp4"||g.ext==="webm") return `<video muted loop playsinline ${eager?`src="${src}" autoplay`:`data-src="${src}"`}></video>`;
+  return `<img ${eager?`src="${src}"`:`data-src="${src}"`} alt="" draggable="false">`;
+}
+function label(g){return g.title||g.tags.join(", ")||"untagged"}
+function renderGrid(){
+  const grid=$("#grid"); io.disconnect();
+  $("#count").textContent=S.gifs.length+(S.gifs.length===1?" GIF":" GIFs")+(S.q.trim()?" found":"");
+  const emp=$("#empty");
+  if(!S.gifs.length){
+    grid.innerHTML=""; grid.style.display="none"; emp.classList.add("show");
+    emp.innerHTML=S.q.trim()?`Nothing tagged <b>${esc(S.q)}</b> yet.`:`<b>Your library is empty.</b><br>Paste GIF links in the box above, drop GIF files onto this window, or import your Discord data package with the download button at the top.`;
+    return;
+  }
+  grid.style.display=""; emp.classList.remove("show");
+  grid.innerHTML=S.gifs.map((g,i)=>`<div class="tile ${i===S.cur?"cur":""} ${S.sel.has(g.id)?"sel":""}" data-i="${i}">${mediaEl(g)}
+    ${g.fav?STAR:""}${g.ext!=="gif"?`<span class="kind">${g.ext.toUpperCase()}</span>`:""}${g.link==="dead"?`<span class="ribbon" title="Original link is dead: ${esc(g.linkNote)}">RESCUED</span>`:""}
+    <div class="acts"><button data-a="fav" class="${g.fav?"faved":""}" title="Favourite (F)">${IC.star}</button><button data-a="copy" title="Copy (Enter)">${IC.copy}</button><button data-a="edit" title="Tags &amp; details">${IC.edit}</button></div>
+    <div class="tt">${esc(label(g))}</div></div>`).join("");
+  grid.querySelectorAll(".tile").forEach(t=>io.observe(t));
+  grid.querySelectorAll("img,video").forEach(el=>el.addEventListener(el.tagName==="VIDEO"?"loadeddata":"load",()=>measure(el),{once:true}));
+}
+function setCur(i,scroll){
+  if(i<0||i>=S.gifs.length) return;
+  $$("#grid .tile.cur").forEach(t=>t.classList.remove("cur"));
+  S.cur=i; const t=$(`#grid .tile[data-i="${i}"]`); if(t){t.classList.add("cur"); if(scroll) t.scrollIntoView({block:"nearest"})}
+}
+function colsCount(){const t=$("#grid .tile");if(!t)return 1;return Math.max(1,Math.round($("#grid").clientWidth/(t.offsetWidth+8)))}
+
+/* fingerprint each GIF once (finds duplicates later) */
+const measured=new Set();
+function measure(el){
+  const i=+el.closest(".tile")?.dataset.i, g=S.gifs[i]; if(!g||measured.has(g.id)) return;
+  if(g.dhash&&g.width) return; measured.add(g.id);
+  try{
+    const w=el.naturalWidth||el.videoWidth, h=el.naturalHeight||el.videoHeight;
+    const c=document.createElement("canvas");c.width=9;c.height=8;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(el,0,0,9,8);
+    const d=x.getImageData(0,0,9,8).data; let bits="";
+    for(let y=0;y<8;y++)for(let k=0;k<8;k++){const p=(y*9+k)*4,q=p+4;const a=d[p]*.3+d[p+1]*.59+d[p+2]*.11,b=d[q]*.3+d[q+1]*.59+d[q+2]*.11;bits+=a>b?"1":"0"}
+    const hex=BigInt("0b"+bits).toString(16).padStart(16,"0");
+    api("gif",{id:g.id,mode:"meta",w,h,dhash:hex}).catch(()=>{}); g.dhash=hex; g.width=w; g.height=h;
+  }catch(e){}
+}
+
+/* click, select, drag out */
+let drag=null;
+$("#grid").addEventListener("pointerdown",e=>{const t=e.target.closest(".tile");if(!t||e.button!==0||e.target.closest(".acts"))return;
+  drag={x:e.clientX,y:e.clientY,i:+t.dataset.i,started:false}});
+window.addEventListener("pointermove",e=>{if(!drag||drag.started)return;
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.started=true;const g=S.gifs[drag.i];
+    api("send",{id:g.id,mode:"drag"}).then(r=>{if(r.note)toast(r.note)}).catch(err=>toast(err.message,"err"));}});
+window.addEventListener("pointerup",()=>{setTimeout(()=>drag=null,0)});
+$("#grid").addEventListener("click",e=>{
+  const t=e.target.closest(".tile"); if(!t) return; if(drag&&drag.started) return;
+  const i=+t.dataset.i, g=S.gifs[i];
+  const a=e.target.closest("[data-a]")?.dataset.a;
+  if(a==="copy"){send(g,"copy");return}
+  if(a==="fav"){toggleFav(g);return}
+  if(a==="edit"){setCur(i);openDetail(g);return}
+  if(e.ctrlKey||e.metaKey){toggleSel(g.id,t);setCur(i);return}
+  if(e.shiftKey&&S.cur>=0){const [lo,hi]=[Math.min(S.cur,i),Math.max(S.cur,i)];for(let k=lo;k<=hi;k++)S.sel.add(S.gifs[k].id);renderGrid();renderBulk();return}
+  setCur(i); if(S.detail) openDetail(g);
+});
+$("#grid").addEventListener("dblclick",e=>{const t=e.target.closest(".tile");if(t&&!e.target.closest(".acts"))send(S.gifs[+t.dataset.i],S.picker?"paste":"copy")});
+function toggleSel(id,t){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);t?.classList.toggle("sel",S.sel.has(id));renderBulk()}
+
+async function toggleFav(g){if(!g)return;try{await api("gif",{id:g.id,mode:"fav"});toast(g.fav?"Removed from favourites":"★ Added to favourites","ok");load(true)}catch(e){toast(e.message,"err")}}
+async function send(g,mode){
+  if(!g) return;
+  try{
+    const r=await api("send",{id:g.id,mode});
+    const t=$(`#grid .tile[data-i="${S.gifs.indexOf(g)}"]`); if(t){t.classList.remove("flash");void t.offsetWidth;t.classList.add("flash")}
+    if(mode==="link"){await navigator.clipboard.writeText(r.link).catch(()=>{});toast("Link copied","ok");return}
+    if(r.note) toast(r.note); else if(mode==="copy") toast("Copied. Press Ctrl+V in Discord","ok");
+    if(mode==="paste") setPicker(false);
+    g.uses++;
+  }catch(err){toast(err.message,"err")}
+}
+
+/* ---------- bulk ---------- */
+function renderBulk(){const n=S.sel.size;$("#bulk").classList.toggle("show",n>0);$("#bulkN").textContent=n+" selected"}
+async function bulk(body){try{await api("bulk",{ids:[...S.sel],...body});toast("Done","ok");load(true)}catch(e){toast(e.message,"err")}}
+$("#bulkAdd").onclick=()=>{const t=$("#bulkTag").value.trim();if(t)bulk({add:t.split(",")})};
+$("#bulkRem").onclick=()=>{const t=$("#bulkTag").value.trim();if(t)bulk({remove:t.split(",")})};
+$("#bulkDel").onclick=()=>{if(confirmTwice($("#bulkDel"))){bulk({delete:true});S.sel.clear()}};
+$("#bulkClear").onclick=()=>{S.sel.clear();renderGrid();renderBulk()};
+$("#bulkTag").addEventListener("keydown",e=>{if(e.key==="Enter")$("#bulkAdd").click();e.stopPropagation()});
+function confirmTwice(btn){if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.txt;return true}
+  btn.dataset.txt=btn.textContent;btn.dataset.armed=1;btn.textContent="Click again to confirm";setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=btn.dataset.txt}},3000);return false}
+
+/* ---------- details panel ---------- */
+function openDetail(g){S.detail=g.id;document.body.classList.add("detail");renderDetail(g)}
+function closeDetail(){S.detail=null;document.body.classList.remove("detail");$("#detail").classList.remove("show")}
+function fmtSize(n){return n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"}
+function renderDetail(g){
+  const d=$("#detail"); d.classList.add("show");
+  const keepFocus=document.activeElement?.id==="tagin";
+  d.innerHTML=`<div class="row" style="justify-content:space-between"><div class="h" style="margin:0">Details</div><div class="iconbtn" id="dClose" style="width:28px;height:28px" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
+    <div id="dprev" title="Drag me into Discord">${mediaEl(g,true)}</div>
+    <div class="row"><button class="btn ${g.fav?"":""}" id="dFav" style="${g.fav?"color:#3a2600;border-color:rgba(140,90,0,.9);background:linear-gradient(180deg,#fff1b8,#ffcf5a 50%,#f0a81e 51%,#ffe08a)":""}">${g.fav?"★ Favourite":"☆ Favourite"}</button><button class="btn aqua" id="dCopy">Copy</button><button class="btn" id="dLink">Copy link</button><button class="btn" id="dShow">Show file</button></div>
+    <div><div class="h">Title</div><input id="dTitle" class="field" style="width:100%" value="${esc(g.title)}" placeholder="optional name"></div>
+    <div><div class="h">Tags</div><div class="tagedit" id="tagedit">${g.tags.map(t=>`<span class="chip on">${esc(t)}<span class="x" data-rm="${esc(t)}">×</span></span>`).join("")}<input id="tagin" placeholder="add a tag, Enter" spellcheck="false"><div class="suggest" id="tsug"></div></div>
+      <div class="row" id="dSug" style="margin-top:6px"></div>
+      <div class="hint" style="margin-top:4px">Comma or Enter adds. Backspace removes the last one.</div></div>
+    <div class="meta">
+      <span>Type</span><b>${g.ext.toUpperCase()}${g.width?` · ${g.width}×${g.height}`:""} · ${fmtSize(g.size)}</b>
+      <span>From</span><b>${esc(g.source||"?")}</b>
+      <span>Added</span><b>${new Date(g.added*1000).toLocaleDateString()}</b>
+      <span>Sent</span><b>${g.uses} time${g.uses===1?"":"s"}</b>
+      ${g.pageUrl||g.url?`<span>Link</span><a id="dUrl" title="${esc(g.pageUrl||g.url)}">${esc(g.pageUrl||g.url)}</a>`:""}
+      ${g.link?`<span>Status</span><b>${g.link==="dead"?`<span class="pill dead">dead</span> ${esc(g.linkNote)}, your copy is safe`:`<span class="pill ok">still online</span>`}</b>`:""}
+    </div>
+    <div class="spacer"></div>
+    <button class="btn rose small" id="dDel" style="align-self:flex-start">Delete</button>`;
+  $("#dClose").onclick=closeDetail;
+  $("#dCopy").onclick=()=>send(g,"copy"); $("#dFav").onclick=()=>toggleFav(g);
+  api("gif",{id:g.id,mode:"suggest"}).then(sug=>{const el=$("#dSug");if(!el||S.detail!==g.id)return;
+    el.innerHTML=sug.length?`<span class="hint">Suggested:</span>`+sug.map(t=>`<span class="sugchip" data-sug="${esc(t)}">+ ${esc(t)}</span>`).join(""):"";
+    el.onclick=e=>{const t=e.target.closest("[data-sug]");if(t)addTags(g,[t.dataset.sug])}}).catch(()=>{}); $("#dLink").onclick=()=>send(g,"link");
+  $("#dShow").onclick=()=>api("reveal",{id:g.id});
+  $("#dDel").onclick=async e=>{if(!confirmTwice(e.target))return;await api("gif",{id:g.id,mode:"delete"});closeDetail();toast("Deleted (kept in data\\deleted just in case)");load(true)};
+  $("#dTitle").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")e.target.blur()});
+  $("#dTitle").onchange=e=>api("gif",{id:g.id,mode:"edit",title:e.target.value}).then(()=>load(true));
+  $("#dprev").addEventListener("pointerdown",e=>{const sx=e.clientX,sy=e.clientY;const mv=ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>8){cleanup();api("send",{id:g.id,mode:"drag"}).catch(err=>toast(err.message,"err"))}};
+    const cleanup=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",cleanup)};window.addEventListener("pointermove",mv);window.addEventListener("pointerup",cleanup)});
+  const tagin=$("#tagin");
+  $("#tagedit").onclick=e=>{const rm=e.target.dataset.rm;if(rm){api("gif",{id:g.id,mode:"edit",remove:[rm]}).then(()=>load(true));return}tagin.focus()};
+  wireSuggest(tagin,$("#tsug"),t=>addTags(g,[t]),{onEnter:v=>addTags(g,v.split(",")),onBack:()=>{if(g.tags.length)api("gif",{id:g.id,mode:"edit",remove:[g.tags[g.tags.length-1]]}).then(()=>load(true))}});
+  tagin.addEventListener("input",()=>{if(tagin.value.includes(",")){addTags(g,tagin.value.split(","));}});
+  if(keepFocus) tagin.focus();
+}
+async function addTags(g,tags){tags=tags.map(t=>t.trim()).filter(Boolean);if(!tags.length)return;
+  try{await api("gif",{id:g.id,mode:"edit",add:tags});await load(true);const i=$("#tagin");if(i){i.value="";i.focus()}}catch(e){toast(e.message,"err")}}
+
+/* ---------- autocomplete ---------- */
+function wireSuggest(input,box,pick,opt={}){
+  let items=[],on=-1,timer;
+  const show=()=>{box.innerHTML=items.map((t,i)=>`<div class="${i===on?"on":""}" data-i="${i}"><span>${esc(t.tag)}</span><small>${t.count}</small></div>`).join("");box.classList.toggle("show",items.length>0)};
+  const hide=()=>{items=[];on=-1;box.classList.remove("show")};
+  const lastWord=()=>opt.word?opt.word():input.value;
+  input.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(async()=>{const w=lastWord().trim();if(!w||w.startsWith("is:")){hide();return}
+    try{items=(await api("tags?n=8&prefix="+encodeURIComponent(w.replace(/^[-"]+/,"")))).filter(t=>t.tag!==w);on=-1;show()}catch(e){}},90)});
+  input.addEventListener("keydown",e=>{
+    e.stopPropagation();
+    if(box.classList.contains("show")&&items.length){
+      if(e.key==="ArrowDown"||(e.key==="Tab"&&!e.shiftKey)){on=(on+1)%items.length;show();e.preventDefault();return}
+      if(e.key==="ArrowUp"){on=(on-1+items.length)%items.length;show();e.preventDefault();return}
+      if((e.key==="Enter")&&on>=0){pick(items[on].tag);hide();e.preventDefault();return}
+      if(e.key==="Escape"){hide();e.preventDefault();return}
+    }
+    if(opt.keys&&opt.keys(e)) return;
+    if(e.key==="Enter"&&opt.onEnter){opt.onEnter(input.value);hide();e.preventDefault()}
+    if(e.key==="Backspace"&&!input.value&&opt.onBack) opt.onBack();
+  });
+  box.addEventListener("mousedown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(items[+d.dataset.i].tag);hide()}});
+  input.addEventListener("blur",()=>setTimeout(hide,120));
+}
+
+/* search box */
+const search=$("#search"); let stimer;
+search.addEventListener("input",()=>{clearTimeout(stimer);stimer=setTimeout(()=>{S.q=search.value;load()},120)});
+function searchWord(){const v=search.value;const m=v.match(/(\S*)$/);return m?m[1]:""}
+wireSuggest(search,$("#ssug"),t=>{const neg=searchWord().startsWith("-")?"-":"";const term=t.includes(" ")?`"${t}"`:t;
+  search.value=search.value.replace(/(\S*)$/,neg+term)+" ";S.q=search.value;load()},
+  {word:searchWord,keys:e=>{
+    if(e.key==="ArrowDown"||e.key==="ArrowRight"&&search.selectionStart===search.value.length&&S.picker){move(e.key==="ArrowDown"?colsCount():1);e.preventDefault();return true}
+    if(e.key==="ArrowUp"){move(-colsCount());e.preventDefault();return true}
+    if(e.key==="ArrowLeft"&&S.picker&&!search.value){move(-1);e.preventDefault();return true}
+    if(e.key==="Enter"){clearTimeout(stimer);if(S.q!==search.value){S.q=search.value;load().then(()=>send(S.gifs[S.cur],S.picker?"paste":"copy"))}else send(S.gifs[S.cur],S.picker?"paste":"copy");e.preventDefault();return true}
+    if(e.key==="Escape"){if(S.picker){pickerBack()}else if(search.value){setQuery("")}else search.blur();e.preventDefault();return true}
+  }});
+function move(d){if(!S.gifs.length)return;setCur(Math.max(0,Math.min(S.gifs.length-1,(S.cur<0?0:S.cur+d))),true)}
+
+$$("#sort button").forEach(b=>b.onclick=()=>{S.sort=b.dataset.s;$$("#sort button").forEach(x=>x.classList.toggle("on",x===b));S.settings.sort=S.sort;api("settings",S.settings);load()});
+
+/* global keys */
+document.addEventListener("keydown",e=>{
+  if($("#veil").classList.contains("show")){if(e.key==="Escape")closeModal();return}
+  if(e.target.matches("input,textarea"))return;
+  const c=colsCount();
+  const k={ArrowRight:1,ArrowLeft:-1,ArrowDown:c,ArrowUp:-c}[e.key];
+  if(k){move(k);e.preventDefault();return}
+  if(e.key==="Enter"){send(S.gifs[S.cur],S.picker?"paste":"copy");e.preventDefault();return}
+  if(e.key==="Escape"){if(S.picker)pickerBack();else if(S.sel.size){S.sel.clear();renderGrid();renderBulk()}else closeDetail();return}
+  if(e.key==="Delete"&&S.gifs[S.cur]){openDetail(S.gifs[S.cur]);return}
+  if(e.key==="f"&&S.gifs[S.cur]){toggleFav(S.gifs[S.cur]);e.preventDefault();return}
+  if(e.key==="t"&&S.gifs[S.cur]){openDetail(S.gifs[S.cur]);setTimeout(()=>$("#tagin")?.focus(),0);e.preventDefault();return}
+  if(e.key.length===1&&!e.ctrlKey&&!e.altKey&&!e.metaKey){search.focus()}
+});
+
+/* ---------- picker (hotkey) ---------- */
+function setPicker(on){S.picker=on;document.body.classList.toggle("picker",on)}
+function pickerBack(){setPicker(false);api("picker/close",{}).catch(()=>{})}
+window.addEventListener("blur",()=>{if(S.picker)setTimeout(()=>{if(!document.hasFocus())setPicker(false)},300)});
+
+/* ---------- link box ---------- */
+async function addLinks(text,tags){
+  try{const jobs=await api("add",{text,tags:(tags||"").split(",").map(t=>t.trim()).filter(Boolean)});
+    toast(jobs.length===1?"Saving 1 link…":`Saving ${jobs.length} links…`)}catch(e){toast(e.message,"err")}
+}
+$("#bSave").onclick=()=>{const v=$("#linkin").value.trim();if(!v){$("#linkin").focus();return}addLinks(v,$("#linktags").value);$("#linkin").value=""};
+for(const id of ["#linkin","#linktags"]) $(id).addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")$("#bSave").click();if(e.key==="Escape")e.target.blur()});
+$("#linkin").addEventListener("paste",()=>setTimeout(()=>$("#linktags").focus(),0)); // paste a link, then tags, then Save
+
+const jobs=new Map(); let libTimer;
+function renderJob(j){
+  let el=$(`#jobs [data-j="${j.id}"]`);
+  if(!el){el=document.createElement("div");el.dataset.j=j.id;$("#jobs").prepend(el);
+    el.onclick=()=>{const jj=jobs.get(j.id);if(jj&&jj.gifId){const g=S.gifs.find(x=>x.id===jj.gifId);if(g)openDetail(g);else{setQuery("");setTimeout(()=>{const g2=S.gifs.find(x=>x.id===jj.gifId);if(g2)openDetail(g2)},300)}}}}
+  jobs.set(j.id,j);
+  const txt={queued:"waiting",working:"saving",done:"saved",dup:"already had it",failed:j.error}[j.state];
+  el.className="job "+j.state; el.title=j.url+(j.error?"\n"+j.error:"");
+  el.innerHTML=`<i class="led"></i><span>${esc(shortUrl(j.url))}</span><small style="color:var(--dim);flex:none">${esc(txt)}</small>`;
+  if(j.state==="done"||j.state==="dup") setTimeout(()=>el.remove(),j.state==="done"?7000:4000);
+  if(j.state==="failed"){setTimeout(()=>el.remove(),15000);api("state").then(s=>$("#failN").textContent=s.failed||"")}
+  if(j.state==="done"&&!S.detail&&jobsLeft()===0){const g=j.gifId;setTimeout(()=>{const gg=S.gifs.find(x=>x.id===g);if(gg&&!gg.tags.length)openDetail(gg)},400)}
+}
+function jobsLeft(){let n=0;for(const j of jobs.values())if(j.state==="queued"||j.state==="working")n++;return n}
+function shortUrl(u){try{const x=new URL(u);return x.hostname.replace(/^www\./,"")+decodeURIComponent(x.pathname).slice(0,40)}catch(e){return u}}
+
+/* ---------- drop & paste anywhere ---------- */
+let dragDepth=0;
+const isOutside=e=>[...e.dataTransfer.types].some(t=>t==="Files"||t==="text/uri-list"||t==="text/plain");
+window.addEventListener("dragenter",e=>{if(drag||!isOutside(e))return;dragDepth++;$("#dropall").classList.add("show")});
+window.addEventListener("dragleave",()=>{if(--dragDepth<=0){dragDepth=0;$("#dropall").classList.remove("show")}});
+window.addEventListener("dragover",e=>e.preventDefault());
+window.addEventListener("drop",async e=>{e.preventDefault();dragDepth=0;$("#dropall").classList.remove("show");
+  if($("#mImport").classList.contains("show")) return;
+  const files=[...e.dataTransfer.files];
+  if(files.length){
+    if(files.length===1&&/\.zip$/i.test(files[0].name)){openModal("mImport");scanImport(files[0]);return}
+    for(const f of files) await uploadFile(f); return}
+  const t=e.dataTransfer.getData("text/uri-list")||e.dataTransfer.getData("text/plain"); if(t){const li=$("#linkin");li.value=(li.value?li.value+" ":"")+t.trim();$("#linktags").focus();toast("Link ready. Add tags, then Save copies")}
+});
+async function uploadFile(f){
+  if(!/^(image\/(gif|webp)|video\/(mp4|webm))$/.test(f.type)&&!/\.(gif|webp|mp4|webm)$/i.test(f.name)){toast(f.name+" isn't a GIF or video","err");return}
+  try{const r=await api("upload?name="+encodeURIComponent(f.name),f,true);toast(r.dup?f.name+": already in your library":"Saved "+f.name,"ok");load(true);if(!r.dup&&r.gif&&!r.gif.tags.length)setTimeout(()=>openDetail(r.gif),300)}catch(err){toast(f.name+": "+err.message,"err")}
+}
+document.addEventListener("paste",e=>{if(e.target.matches("input,textarea"))return;
+  const files=[...e.clipboardData.files]; if(files.length){files.forEach(uploadFile);return}
+  const t=e.clipboardData.getData("text"); if(/https?:\/\//.test(t)){const li=$("#linkin");li.value=(li.value?li.value+" ":"")+t.trim();$("#linktags").focus();toast("Link ready. Add tags, then Save copies")}});
+
+/* ---------- modals ---------- */
+function openModal(id){$("#veil").classList.add("show");$$(".modal").forEach(m=>m.classList.toggle("show",m.id===id))}
+function closeModal(){$("#veil").classList.remove("show");$$(".modal").forEach(m=>m.classList.remove("show"))}
+$("#veil").addEventListener("click",e=>{if(e.target.id==="veil"||e.target.hasAttribute("data-close"))closeModal()});
+
+/* import */
+$("#bImport").onclick=()=>openModal("mImport");
+const impDrop=$("#impDrop");
+impDrop.onclick=()=>$("#impFile").click();
+$("#impFile").onchange=e=>{if(e.target.files[0])scanImport(e.target.files[0]);e.target.value=""};
+impDrop.addEventListener("dragover",e=>{e.preventDefault();impDrop.classList.add("over")});
+impDrop.addEventListener("dragleave",()=>impDrop.classList.remove("over"));
+impDrop.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();impDrop.classList.remove("over");$("#dropall").classList.remove("show");dragDepth=0;if(e.dataTransfer.files[0])scanImport(e.dataTransfer.files[0])});
+let found=[];
+async function scanImport(f){
+  $("#impStatus").textContent=`Looking through ${f.name} (${fmtSize(f.size)})…`;$("#impList").innerHTML="";$("#impGo").disabled=true;
+  try{found=await api("import/scan?name="+encodeURIComponent(f.name),f,true)}catch(e){$("#impStatus").textContent="";toast(e.message,"err");return}
+  const groups={favorites:"Favourite GIFs",other:"Other GIF links",messages:"GIFs you've sent in messages"};
+  const fresh=found.filter(x=>!x.have).length;
+  $("#impStatus").innerHTML=found.length?`Found <b>${found.length}</b> GIF links, <b>${fresh}</b> not in your library yet. Favourites are ticked; tick any sent ones you want too.`:"No GIF links found in that file.";
+  let h="";
+  for(const g of ["favorites","other","messages"]){const list=found.map((x,i)=>[x,i]).filter(([x])=>x.group===g);if(!list.length)continue;
+    h+=`<div class="group"><input type="checkbox" data-g="${g}" ${g!=="messages"?"checked":""}>${groups[g]} <small style="color:var(--dim2)">${list.length}</small></div>`;
+    h+=list.map(([x,i])=>`<label class="frow"><input type="checkbox" data-i="${i}" ${x.have?"disabled":g!=="messages"?"checked":""}><span title="${esc(x.url)}">${esc(x.url)}</span><small>${x.have?"already saved":x.count>1?"×"+x.count:""}</small></label>`).join("")}
+  $("#impList").innerHTML=h; updImp();
+}
+$("#impList").addEventListener("change",e=>{const g=e.target.dataset.g;if(g){found.forEach((x,i)=>{if(x.group===g&&!x.have){const c=$(`#impList input[data-i="${i}"]`);if(c)c.checked=e.target.checked}})}updImp()});
+function updImp(){const n=$$("#impList input[data-i]:checked").length;$("#impSel").textContent=n?n+" selected":"";$("#impGo").disabled=!n}
+$("#impGo").onclick=async()=>{const urls=$$("#impList input[data-i]:checked").map(c=>found[+c.dataset.i].url);
+  try{await api("import/queue",{urls,tags:$("#impTag").value.split(",").map(t=>t.trim()).filter(Boolean)});toast(`Saving ${urls.length} GIFs. Watch the bubbles under the link box.`,"ok");closeModal()}catch(e){toast(e.message,"err")}};
+
+/* import tabs */
+$("#impTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const t=b.dataset.t;
+  $$("#impTabs button").forEach(x=>x.classList.toggle("on",x===b));
+  $("#paneDiscord").style.display=$("#footDiscord").style.display=t==="discord"?"":"none";
+  $("#paneTelegram").style.display=$("#footTelegram").style.display=t==="telegram"?"":"none";
+  if(t==="telegram")api("tg/status").then(renderTG).catch(()=>{})});
+$$(".guide a[data-href]").forEach(a=>a.onclick=()=>api("open",{url:a.dataset.href}).catch(()=>navigator.clipboard.writeText(a.dataset.href).then(()=>toast("Link copied: paste it in your browser"))));
+
+/* telegram route 1: API login */
+let tgAsking="";
+function renderTG(st){
+  const busy=["connecting","code","password","downloading"].includes(st.state);
+  if(st.apiId&&!$("#tgId").value)$("#tgId").value=st.apiId;
+  if(st.phone&&!$("#tgPhone").value)$("#tgPhone").value=st.phone;
+  $("#tgHash").placeholder=st.apiId?"API hash (saved, leave empty to reuse)":"API hash (32 characters)";
+  $("#tgForm").style.display=busy?"none":"";
+  const ask=st.state==="code"||st.state==="password";
+  $("#tgAsk").style.display=ask?"":"none";
+  if(ask&&tgAsking!==st.state){tgAsking=st.state;const i=$("#tgAnswer");i.value="";i.type=st.state==="password"?"password":"text";i.placeholder=st.state==="password"?"Telegram cloud password":"Login code, e.g. 12345";setTimeout(()=>i.focus(),50)}
+  if(!ask)tgAsking="";
+  $("#tgMsg").textContent=st.message||(st.loggedIn?"You're logged in. Click import to copy any new saved GIFs.":"");
+  $("#tgMsg").style.color=st.state==="error"?"var(--rose)":st.state==="done"?"var(--lime)":"";
+  $("#tgBar").style.display=st.state==="downloading"&&st.total?"":"none";
+  if(st.total)$("#tgBar i").style.width=(100*st.done/st.total)+"%";
+  if(st.state==="downloading"&&st.total)$("#tgMsg").textContent=`Copying saved GIFs… ${st.done} of ${st.total} (${st.saved} new)`;
+  $("#tgGo").style.display=busy?"none":"";$("#tgGo").textContent=st.loggedIn?"Import saved GIFs":"Connect & import";
+  $("#tgStop").style.display=busy?"":"none";$("#tgOut").style.display=st.loggedIn&&!busy?"":"none";
+}
+$("#tgGo").onclick=async()=>{try{renderTG(await api("tg/start",{apiId:$("#tgId").value,apiHash:$("#tgHash").value,phone:$("#tgPhone").value}));$("#tgHash").value=""}catch(e){$("#tgMsg").textContent=e.message;$("#tgMsg").style.color="var(--rose)"}};
+$("#tgSend").onclick=()=>{const v=$("#tgAnswer").value;if(!v)return;api(tgAsking==="password"?"tg/password":"tg/code",tgAsking==="password"?{password:v}:{code:v});$("#tgAnswer").value=""};
+$("#tgAnswer").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")$("#tgSend").click()});
+for(const id of ["#tgId","#tgHash","#tgPhone"])$(id).addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")$("#tgGo").click()});
+$("#tgStop").onclick=()=>api("tg/cancel",{});
+$("#tgOut").onclick=async e=>{if(!confirmTwice(e.target))return;await api("tg/logout",{}).catch(err=>toast(err.message,"err"));$("#tgId").value=$("#tgPhone").value="";renderTG(await api("tg/status"))};
+
+/* telegram route 2: Telegram Desktop export folder */
+$("#tgDirBtn").onclick=()=>$("#tgDir").click();
+$("#tgDir").onchange=e=>{const files=[...e.target.files];e.target.value="";importTGExport(files)};
+async function importTGExport(files){
+  const msg=$("#tgDirMsg");msg.style.color="";
+  const rj=files.filter(f=>/(^|\/)result\.json$/.test(f.webkitRelativePath)).sort((a,b)=>a.webkitRelativePath.length-b.webkitRelativePath.length)[0];
+  if(!rj){msg.style.color="var(--rose)";msg.textContent=files.some(f=>/\.html$/.test(f.name))?"This export is in HTML. Export again with Format set to Machine-readable JSON.":"No result.json in that folder. Choose the folder Telegram created (it starts with DataExport or ChatExport).";return}
+  const root=rj.webkitRelativePath.slice(0,-"result.json".length);
+  const byPath=new Map(files.map(f=>[f.webkitRelativePath,f]));
+  let data;try{data=JSON.parse(await rj.text())}catch(err){msg.style.color="var(--rose)";msg.textContent="Couldn't read result.json: "+err.message;return}
+  const chats=[];
+  if(Array.isArray(data.messages))chats.push(data);
+  for(const k of ["chats","left_chats"])if(data[k]&&Array.isArray(data[k].list))chats.push(...data[k].list);
+  const todo=[];let missing=0;
+  for(const c of chats)for(const m of c.messages||[]){
+    if(m.media_type!=="animation"||!m.file)continue;
+    const f=byPath.get(root+m.file);
+    if(!f||m.file.startsWith("(")){missing++;continue}
+    todo.push({f,chat:c.name||""});
+  }
+  if(!todo.length){msg.style.color="var(--rose)";msg.textContent=missing?`Found ${missing} GIFs, but their files weren't exported. Export again with Animated GIFs ticked under Media.`:"No GIFs in this export.";return}
+  const bar=$("#tgDirBar");bar.style.display="";let saved=0,dup=0,bad=0;
+  const chatTag=$("#tgChatTag").checked;
+  for(let i=0;i<todo.length;i++){
+    const {f,chat}=todo[i];msg.textContent=`Saving ${i+1} of ${todo.length}…`;$("#tgDirBar i").style.width=(100*(i+1)/todo.length)+"%";
+    const tags=["telegram"];if(chatTag&&chat)tags.push(chat);
+    try{const r=await api(`upload?source=telegram&name=${encodeURIComponent(f.name)}&tags=${encodeURIComponent(tags.join(","))}`,f,true);r.dup?dup++:saved++}catch(err){bad++}
+  }
+  bar.style.display="none";msg.style.color="var(--lime)";
+  msg.textContent=`Done: ${saved} new GIFs saved, ${dup} you already had${bad?`, ${bad} couldn't be read`:""}${missing?`, ${missing} weren't in the export`:""}.`;
+  load(true);
+}
+
+/* failed */
+$("#bFailed").onclick=async()=>{openModal("mFailed");renderFailed()};
+async function renderFailed(){const f=await api("failed");$("#failN").textContent=f.length||"";
+  $("#failList").innerHTML=f.length?f.map(x=>`<div class="frow"><span title="${esc(x.url)}">${esc(x.url)}</span><span class="why" title="${esc(x.reason)}">${esc(x.reason)}</span><button class="btn small" data-retry="${esc(x.url)}">Retry</button><button class="btn small" data-rm="${esc(x.url)}">×</button></div>`).join(""):`<div class="hint">Nothing here. Every link was saved.</div>`;
+  $("#failRetry").disabled=!f.length}
+$("#failList").addEventListener("click",async e=>{const r=e.target.dataset.retry,rm=e.target.dataset.rm;
+  if(r){await api("failed/retry",{url:r});await api("failed/clear",{url:r});toast("Retrying…");renderFailed()}
+  if(rm){await api("failed/clear",{url:rm});renderFailed()}});
+$("#failRetry").onclick=async()=>{const n=await api("failed/retry",{});await api("failed/clear",{});toast(`Retrying ${n.queued} links…`);closeModal();$("#failN").textContent=""};
+$("#failClear").onclick=async e=>{if(!confirmTwice(e.target))return;await api("failed/clear",{});renderFailed()};
+
+/* dupes */
+$("#bDupes").onclick=()=>{openModal("mDupes");renderDupes()};
+async function renderDupes(){
+  const d=await api("dupes");$("#dupeN").textContent=d.length?d.length+" pair"+(d.length>1?"s":""):"";
+  if(!d.length){$("#dupeBody").innerHTML=`<div class="hint">No look-alikes found. (GIFs are fingerprinted as they appear in the grid, so scroll through new ones once.)</div>`;return}
+  const p=d[0], side=(g,o)=>`<div><div class="pv">${mediaEl(g,true)}</div><div class="hint">${g.ext.toUpperCase()} · ${g.width}×${g.height} · ${fmtSize(g.size)} · ${g.tags.length} tags</div>
+    <button class="btn aqua small" data-keep="${g.id}" data-drop="${o.id}">Keep this one</button></div>`;
+  $("#dupeBody").innerHTML=`<div class="dupe">${side(p.a,p.b)}${side(p.b,p.a)}</div>
+    <div class="row" style="justify-content:center"><span class="hint">Keeping one merges the other's tags into it.</span><button class="btn small" data-not="${p.a.id},${p.b.id}">They're different</button></div>`;
+}
+$("#dupeBody").addEventListener("click",async e=>{const k=e.target.dataset.keep,n=e.target.dataset.not;
+  if(k){await api("merge",{keep:+k,drop:+e.target.dataset.drop});toast("Merged","ok");load(true);renderDupes()}
+  if(n){const [a,b]=n.split(",");await api("notdupe",{a:+a,b:+b});renderDupes()}});
+
+/* settings */
+$("#bSettings").onclick=async()=>{await loadState();fillSettings();openModal("mSettings")};
+function fillSettings(){const s=S.settings;$("#sHotkey").value=s.hotkey;$("#sAuto").classList.toggle("on",s.autoPaste);$("#sAsGif").classList.toggle("on",s.sendAsGif);
+  $$("#sMax button").forEach(b=>b.classList.toggle("on",+b.dataset.v===s.maxSendMB));$("#sTile").value=s.tileSize;
+  $("#sFf").innerHTML=S.state.ffmpeg?`<span style="color:var(--lime)">Installed</span>`:`<span style="color:var(--amber)">Not installed</span>`;$("#sFfGo").style.display=S.state.ffmpeg?"none":"";
+  $("#sRoot").textContent=S.state.root;$("#sVer").textContent="GifHound "+S.state.version;
+  if(S.state.hotkeyErr)$("#sHotErr").textContent=S.state.hotkeyErr;
+  const st=S.state.links||{};$("#sLinkNote").textContent=st.last?`Last checked ${new Date(st.last*1000).toLocaleString()}: ${st.dead} dead, ${st.ok} alive.`:"Checks every saved link weekly by itself."}
+const saveSettings=()=>api("settings",S.settings).catch(e=>toast(e.message,"err"));
+$("#sHotkey").addEventListener("keydown",e=>{e.stopPropagation();e.preventDefault();if(["Control","Alt","Shift","Meta"].includes(e.key))return;
+  const k=(e.ctrlKey?"Ctrl+":"")+(e.altKey?"Alt+":"")+(e.shiftKey?"Shift+":"")+(e.key.length===1?e.key.toUpperCase():e.key);
+  if(!e.ctrlKey&&!e.altKey&&!/^F\d+$/.test(e.key)){$("#sHotErr").textContent="Use Ctrl or Alt with a key, or an F-key.";return}
+  e.target.value=k;S.settings.hotkey=k;saveSettings();$("#sHotErr").textContent="Saved. Applies next time GifHound starts."});
+$("#sAuto").onclick=e=>{S.settings.autoPaste=!S.settings.autoPaste;e.target.classList.toggle("on");saveSettings()};
+$("#sAsGif").onclick=e=>{S.settings.sendAsGif=!S.settings.sendAsGif;e.target.classList.toggle("on");saveSettings()};
+$$("#sMax button").forEach(b=>b.onclick=()=>{S.settings.maxSendMB=+b.dataset.v;$$("#sMax button").forEach(x=>x.classList.toggle("on",x===b));saveSettings()});
+$("#sTile").oninput=e=>{S.settings.tileSize=+e.target.value;document.documentElement.style.setProperty("--tile",e.target.value+"px")};
+$("#sTile").onchange=saveSettings;
+$("#sOpen").onclick=()=>api("reveal",{});
+$("#sBackups").onclick=()=>api("reveal",{what:"backups"});
+$("#sBackup").onclick=async()=>{$("#sBackup").disabled=true;$("#sBkBar").style.display="";$("#sBkNote").textContent="Backing up…";await api("backup",{}).catch(e=>toast(e.message,"err"))};
+$("#sLinks").onclick=()=>startLinkCheck();
+$("#sFfGo").onclick=async()=>{$("#sFfGo").disabled=true;$("#sFfBar").style.display="";await api("ffmpeg/install",{}).catch(e=>toast(e.message,"err"))};
+
+/* ---------- live events ---------- */
+function connect(){
+  const es=new EventSource("/events");
+  es.onmessage=m=>{const ev=JSON.parse(m.data);
+    if(ev.type==="job") renderJob(ev.data);
+    if(ev.type==="library"){clearTimeout(libTimer);libTimer=setTimeout(()=>{load(true);api("state").then(s=>{S.state.count=s.count;$("#failN").textContent=s.failed||""})},250)}
+    if(ev.type==="tg"){renderTG(ev.data);if(ev.data.state==="done")toast(ev.data.message,"ok")}
+    if(ev.type==="links"){const d=ev.data;
+      if(d.finished){linkProg=null;S.state.links=d.stats;renderRescue();renderCounts();
+        toast(d.stats.dead?`Link check done: ${d.stats.dead} original link${d.stats.dead===1?" is":"s are"} dead. Your copies are safe.`:"Link check done: every link still works","ok")}
+      else{linkProg=d;renderRescue()}}
+    if(ev.type==="backup"){const d=ev.data;
+      if(d.total)$("#sBkBar i").style.width=(100*d.done/d.total)+"%";
+      if(d.finished){$("#sBackup").disabled=false;$("#sBkBar").style.display="none";
+        if(d.error){toast("Backup failed: "+d.error,"err");$("#sBkNote").textContent=d.error}
+        else{const n=d.path.split(/[\\/]/).pop();$("#sBkNote").textContent="Saved "+n;toast("Backup saved: "+n,"ok");api("reveal",{what:d.path}).catch(()=>{})}}}
+    if(ev.type==="picker"){closeModal();setPicker(true);search.focus();search.select();setCur(0,true)}
+    if(ev.type==="ffmpeg"){const d=ev.data;if(d.total>0)$("#sFfBar i").style.width=(100*d.done/d.total)+"%";
+      if(d.finished){$("#sFfGo").disabled=false;$("#sFfBar").style.display="none";if(d.ok){toast("ffmpeg installed","ok");S.state.ffmpeg=true}else toast("ffmpeg download failed: "+d.error,"err");fillSettings()}}
+  };
+  es.onerror=()=>{es.close();setTimeout(connect,1500)};
+}
+
+(async()=>{await loadState();await load();connect();search.focus()})();
+</script>
+</body>
+</html>

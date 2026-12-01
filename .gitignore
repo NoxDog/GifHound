@@ -1,0 +1,7 @@
+*.exe
+*.syso
+dist/
+library/
+data/
+tools/
+/gifhound

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GifHound — your own tagged GIF library for Windows</title>
+<meta name="description" content="GifHound keeps your own copies of the GIFs you love, tags them, and gets them into Discord in a second. Imports Discord favourites and Telegram saved GIFs. Free for Windows.">
+<meta property="og:title" content="GifHound — your own tagged GIF library">
+<meta property="og:description" content="Save copies of your favourite GIFs before links die. Tag, search, and paste them straight into Discord.">
+<meta property="og:image" content="https://noxdog.github.io/GifHound/img/library.jpg">
+<meta name="theme-color" content="#050d19">
+<link rel="icon" href="img/favicon.png">
+<style>
+:root{
+  --bg0:#020509; --bg1:#050d19;
+  --edge:rgba(170,225,255,.20); --edge2:rgba(170,225,255,.34);
+  --aqua:#3fd4ff; --aqua2:#0ea5f0; --teal:#2ff3cf; --lime:#9dff6e; --amber:#ffcf5a; --rose:#ff6f91;
+  --text:#e3f5ff; --dim:#9dbdd1; --dim2:#6b8ea5;
+  --font:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg0);color:var(--text);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--aqua);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* background */
+#bg{position:fixed;inset:0;z-index:-1;overflow:hidden;
+  background:radial-gradient(1100px 700px at 15% -10%,#0f3a5c 0%,transparent 60%),radial-gradient(900px 700px at 110% 100%,#06343a 0%,transparent 60%),linear-gradient(160deg,var(--bg1),var(--bg0) 70%)}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.26}
+.b1{width:640px;height:440px;left:-160px;top:-120px;background:#0b84c9;animation:d1 40s ease-in-out infinite alternate}
+.b2{width:560px;height:480px;right:-200px;top:40%;background:#0aa68a;opacity:.26;animation:d2 48s ease-in-out infinite alternate}
+.b3{width:520px;height:360px;left:30%;bottom:-200px;background:#3a62d8;opacity:.22;animation:d1 56s ease-in-out infinite alternate-reverse}
+@keyframes d1{to{transform:translate(180px,120px) scale(1.15)}}
+@keyframes d2{to{transform:translate(-200px,-100px) scale(.9)}}
+#swoosh{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+.bubble{position:absolute;bottom:-60px;border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75) 0 7%,rgba(160,235,255,.18) 18%,rgba(90,200,255,.05) 55%,rgba(150,230,255,.28) 72%,transparent 74%);
+  animation:rise linear infinite}
+@keyframes rise{50%{transform:translate(18px,-55vh)}to{transform:translate(-10px,-115vh)}}
+@media (prefers-reduced-motion:reduce){.blob,.bubble,.orb-big{animation:none!important}.bubble{display:none}}
+
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.glass{background:linear-gradient(180deg,rgba(150,215,255,.10),rgba(90,170,235,.045) 40%,rgba(60,140,210,.035));
+  border:1px solid var(--edge);border-radius:20px;position:relative;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 14px 50px rgba(0,0,0,.35);backdrop-filter:blur(14px) saturate(140%)}
+
+/* nav */
+nav{position:sticky;top:12px;z-index:10;margin:12px auto 0;max-width:1120px;padding:0 24px}
+nav .bar{display:flex;align-items:center;gap:14px;height:56px;padding:0 10px 0 16px;border-radius:999px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;color:var(--text)}
+.brand img{width:30px;height:30px;filter:drop-shadow(0 0 8px rgba(63,212,255,.6))}
+.brand:hover{text-decoration:none}
+nav .links{display:flex;gap:22px;margin-left:auto;font-size:14.5px}
+nav .links a{color:var(--dim)}
+nav .links a:hover{color:var(--text);text-decoration:none}
+
+/* buttons */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 30px;border-radius:999px;font-weight:700;font-size:17px;letter-spacing:.3px;cursor:pointer;overflow:hidden;white-space:nowrap;transition:filter .15s,box-shadow .2s,transform .1s}
+.btn:hover{text-decoration:none;filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn::before{content:"";position:absolute;left:5%;right:5%;top:1px;height:48%;border-radius:999px 999px 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.08));pointer-events:none}
+.btn span,.btn svg{position:relative}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.green{color:#fff;text-shadow:0 1px 2px rgba(10,60,10,.8);border:1px solid rgba(20,90,30,.9);
+  background:linear-gradient(180deg,#d4ff9e 0%,#8fe65a 46%,#3fae1f 50%,#5cc935 78%,#a8f27a 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 26px rgba(157,255,110,.35),0 6px 18px rgba(0,0,0,.4)}
+.btn.green:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 38px rgba(157,255,110,.55),0 6px 18px rgba(0,0,0,.4)}
+.btn.green svg{fill:#fff;filter:drop-shadow(0 1px 1px rgba(0,60,0,.7))}
+.btn.gold{color:#4a2a00;text-shadow:0 1px 0 rgba(255,255,255,.5);border:1px solid rgba(130,80,0,.9);
+  background:linear-gradient(180deg,#fff3c4 0%,#ffd860 46%,#f0aa12 50%,#ffc23a 78%,#ffe38f 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 24px rgba(255,207,90,.35),0 6px 18px rgba(0,0,0,.4)}
+.btn.gold:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 36px rgba(255,207,90,.55),0 6px 18px rgba(0,0,0,.4)}
+.btn.gold svg{fill:#c0392b}
+.btn.dark{color:var(--text);border:1px solid var(--edge2);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 50%,rgba(255,255,255,.02) 51%,rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.3)}
+.btn.dark::before{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0))}
+.btn.dark svg{fill:var(--text)}
+.btn.sm{height:40px;padding:0 18px;font-size:14.5px}
+.btn.sm svg{width:16px;height:16px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:70px 0 50px}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:999px;font-size:13px;color:#cdeeff;border:1px solid var(--edge);background:rgba(120,200,255,.07)}
+.pill .led{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime)}
+h1{margin:0 0 16px;font-size:clamp(40px,6vw,66px);line-height:1.04;letter-spacing:-1.5px;font-weight:700}
+h1 .grad{background:linear-gradient(180deg,#ffffff 10%,#9eeaff 55%,#3fd4ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(63,212,255,.35))}
+.lead{font-size:19px;color:var(--dim);margin:0 0 30px;max-width:540px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.fine{margin-top:14px;font-size:13.5px;color:var(--dim2)}
+.shots{position:relative;height:480px}
+.shot{position:absolute;width:520px;border-radius:22px;padding:7px;
+  background:linear-gradient(180deg,rgba(180,230,255,.28),rgba(120,200,255,.08));border:1px solid var(--edge2);
+  box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 60px rgba(63,212,255,.18),inset 0 1px 0 rgba(255,255,255,.35)}
+.shot img{display:block;width:100%;border-radius:16px}
+.shot.a{left:-6%;top:40px;transform:rotate(-3deg);z-index:2}
+.shot.b{right:-12%;top:200px;transform:rotate(4deg);opacity:.95}
+.orb-big{position:absolute;width:120px;height:120px;left:44%;top:-40px;z-index:3;filter:drop-shadow(0 0 30px rgba(63,212,255,.7));animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+
+/* sections */
+section{padding:60px 0}
+h2{font-size:clamp(28px,3.6vw,38px);letter-spacing:-.6px;margin:0 0 10px;text-align:center}
+.sub{color:var(--dim);text-align:center;margin:0 auto 40px;max-width:620px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{padding:24px 22px 22px}
+.feat .ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;margin-bottom:14px;position:relative;
+  background:radial-gradient(circle at 35% 30%,#fff 0 5%,#b8f3ff 14%,#3fd4ff 40%,#0a6fc0 75%,#04345f);box-shadow:0 0 18px rgba(63,212,255,.5),inset 0 -3px 6px rgba(0,30,60,.5)}
+.feat .ic.g{background:radial-gradient(circle at 35% 30%,#fff 0 5%,#e2ffc9 14%,#9dff6e 40%,#3d9b1f 78%,#174d0a);box-shadow:0 0 18px rgba(157,255,110,.45),inset 0 -3px 6px rgba(0,40,0,.5)}
+.feat .ic.r{background:radial-gradient(circle at 35% 30%,#fff 0 5%,#ffd6df 14%,#ff6f91 40%,#c21e47 78%,#5a0a1f);box-shadow:0 0 18px rgba(255,111,145,.45),inset 0 -3px 6px rgba(60,0,10,.5)}
+.feat .ic.y{background:radial-gradient(circle at 35% 30%,#fff 0 5%,#fff2c4 14%,#ffcf5a 40%,#d08a00 78%,#5a3a00);box-shadow:0 0 18px rgba(255,207,90,.45),inset 0 -3px 6px rgba(60,30,0,.5)}
+.feat .ic::after{content:"";position:absolute;left:18%;top:6%;width:64%;height:40%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0))}
+.feat .ic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2.2;position:relative;z-index:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.feat h3{margin:0 0 6px;font-size:18px}
+.feat p{margin:0;color:var(--dim);font-size:15px}
+
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{padding:28px}
+.panel h3{margin:0 0 16px;font-size:20px}
+.keys{display:flex;flex-direction:column;gap:12px}
+.key{display:flex;align-items:center;gap:14px;font-size:15.5px;color:var(--dim)}
+.key b{color:var(--text);font-weight:600}
+kbd{display:inline-grid;place-items:center;min-width:46px;height:38px;padding:0 10px;border-radius:9px;font:700 15px Consolas,"SFMono-Regular",monospace;color:#dff6ff;
+  border:1px solid var(--edge2);background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.04));box-shadow:0 3px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:flex;flex-direction:column;gap:14px}
+ol.steps li{counter-increment:s;display:flex;gap:14px;color:var(--dim);font-size:15.5px}
+ol.steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#04253d;
+  background:linear-gradient(180deg,#b5f2ff,#45cbf6 50%,#21b2ea 51%,#7ee0ff);box-shadow:0 0 10px rgba(63,212,255,.5)}
+ol.steps b{color:var(--text)}
+
+.faq{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+details{padding:0 22px;border-radius:16px}
+summary{cursor:pointer;padding:18px 0;font-weight:600;font-size:16.5px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--aqua);font-size:22px;font-weight:400;transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 18px;color:var(--dim);font-size:15.5px}
+
+.support{text-align:center;padding:46px 30px;max-width:820px;margin:0 auto}
+.support h2{margin-bottom:8px}
+.support .sub{margin-bottom:26px}
+.support .cup{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle at 35% 30%,#fff 0 5%,#fff2c4 14%,#ffcf5a 40%,#d08a00 78%,#5a3a00);box-shadow:0 0 34px rgba(255,207,90,.5),inset 0 -4px 8px rgba(60,30,0,.5)}
+.support .cup::after{content:"";position:absolute;left:18%;top:6%;width:64%;height:40%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0))}
+.support .cup svg{width:32px;height:32px;fill:#c0392b;position:relative;z-index:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+
+footer{padding:40px 0 50px;color:var(--dim2);font-size:14px}
+footer .row{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+footer a{color:var(--dim)}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;padding-top:40px}
+  .shots{height:500px;max-width:560px;margin:0 auto;width:100%}
+  .grid{grid-template-columns:1fr 1fr}
+  .split{grid-template-columns:1fr}
+  nav .links{display:none}
+}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.gallery figure{margin:0;padding:8px;border-radius:20px}
+.gallery img{display:block;width:100%;border-radius:14px}
+.gallery figcaption{color:var(--dim);font-size:14.5px;padding:10px 6px 4px}
+@media (max-width:900px){.gallery{grid-template-columns:1fr}.shot{width:380px}}
+@media (max-width:600px){
+  .grid{grid-template-columns:1fr}
+  .shot{width:250px}.shot.a{left:0}.shot.b{right:0;top:150px}.shots{height:330px}main.wrap{overflow:hidden}.shots{height:420px}
+  .btn{height:50px;padding:0 22px;font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <svg id="swoosh" viewBox="0 0 1600 900" preserveAspectRatio="none"><defs>
+    <linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#3fd4ff" stop-opacity="0"/><stop offset=".45" stop-color="#7fe6ff" stop-opacity=".5"/><stop offset="1" stop-color="#2ff3cf" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g2" x1="0" x2="1"><stop offset="0" stop-color="#9dff6e" stop-opacity="0"/><stop offset=".55" stop-color="#9dff6e" stop-opacity=".25"/><stop offset="1" stop-color="#3fd4ff" stop-opacity="0"/></linearGradient></defs>
+    <path d="M-50 640 C 300 520, 620 760, 980 600 S 1500 420, 1700 520" fill="none" stroke="url(#g1)" stroke-width="2"/>
+    <path d="M-50 700 C 360 610, 600 820, 1040 690 S 1480 530, 1700 610" fill="none" stroke="url(#g2)" stroke-width="26" opacity=".2"/>
+    <path d="M-50 260 C 400 140, 800 330, 1200 200 S 1600 120, 1700 160" fill="none" stroke="url(#g1)" stroke-width="1" opacity=".35"/>
+  </svg>
+</div>
+
+<nav><div class="bar glass">
+  <a class="brand" href="#"><img src="img/icon-128.png" alt="">GifHound</a>
+  <div class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://github.com/NoxDog/GifHound">GitHub</a></div>
+  <a class="btn gold sm" href="https://ko-fi.com/noxdog" target="_blank" rel="noopener" style="margin-left:14px"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.5 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.5 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg><span>Support</span></a>
+</div></nav>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <div class="badge-row"><span class="pill"><span class="led"></span>v0.2 — favourites, Telegram import &amp; backups</span><span class="pill">Windows 10 / 11</span><span class="pill">Free</span></div>
+      <h1><span class="grad">GifHound</span><br>keeps the GIFs<br>you can't lose.</h1>
+      <p class="lead">Your own tagged GIF library. Save a real copy of every GIF you love, find it by tag in a second, and drop it straight into Discord. Links can die. Your copies won't.</p>
+      <div class="ctas">
+        <a class="btn green" href="https://github.com/NoxDog/GifHound/releases/latest/download/GifHound.exe"><svg viewBox="0 0 24 24"><path d="M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6z"/><path d="M4 19h16v2H4z"/></svg><span>Download for Windows</span></a>
+        <a class="btn dark" href="https://github.com/NoxDog/GifHound"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg><span>Source code</span></a>
+      </div>
+      <div class="fine">Single .exe · nothing to install · everything stays in its own folder · no ads, no tracking</div>
+    </div>
+    <div class="shots">
+      <img class="orb-big" src="img/icon-128.png" alt="">
+      <div class="shot a"><img src="img/library.jpg" alt="GifHound library: tagged GIF grid with favourites and a rescued-links counter" loading="eager"></div>
+      <div class="shot b"><img src="img/detail.jpg" alt="GifHound details panel with tags and link status" loading="eager"></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <h2>Every GIF you love, one search away</h2>
+    <p class="sub">Discord favourites vanish when links expire. Telegram's panel forgets old ones. GifHound keeps them, sorted.</p>
+    <div class="grid"><div class="feat glass"><div class="ic "><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg></div><h3>Your own copies</h3><p>Every GIF is downloaded into a folder you control. Deleted messages, expired Discord links and dead Tenor pages can't take it away.</p></div><div class="feat glass"><div class="ic "><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Tag it, find it</h3><p>Tags with autocomplete, exclude with -sad, sort by most used. Tenor and Giphy links arrive already tagged from their names.</p></div><div class="feat glass"><div class="ic g"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><h3>Straight into Discord</h3><p>Press Enter to copy, then Ctrl+V. Or drag it into a chat. Or hit Ctrl+Alt+G in Discord, type, Enter, and it pastes for you.</p></div><div class="feat glass"><div class="ic y"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></div><h3>Favourites &amp; recents</h3><p>Star the ones you reach for, with a glossy gold marker on each. Favourites and recently sent are one click away.</p></div><div class="feat glass"><div class="ic r"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div><h3>Dead-link checker</h3><p>Every week it checks where your GIFs came from and counts how many links have died since. Those are the ones it rescued.</p></div><div class="feat glass"><div class="ic "><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h3>Import Discord &amp; Telegram</h3><p>Drop your Discord data package to pull in your favourites. Log in to Telegram once to copy your saved GIFs, or import a chat export.</p></div><div class="feat glass"><div class="ic g"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="11" height="11" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5"/></svg></div><h3>No duplicates</h3><p>The same GIF saved twice, or re-encoded smaller somewhere else, is spotted by a visual fingerprint. Keep one; the tags merge.</p></div><div class="feat glass"><div class="ic y"><svg viewBox="0 0 24 24"><path d="M12 3v10M8 9l4 4 4-4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg></div><h3>One-click backup</h3><p>Zips every GIF, tag and setting into one file. Copy it anywhere. Everything lives in one folder, nothing goes in AppData.</p></div><div class="feat glass"><div class="ic r"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 17h6M17 14v6"/></svg></div><h3>Real GIFs, right size</h3><p>MP4s are turned into looping GIFs on the way out (Discord shows MP4s with a play button) and shrunk to fit your upload limit.</p></div></div>
+  </section>
+
+  <section id="how">
+    <div class="split">
+      <div class="panel glass">
+        <h3>Keys that keep you fast</h3>
+        <div class="keys">
+          <div class="key"><kbd>Ctrl+Alt+G</kbd><span><b>Quick picker</b> from any app: type, Enter, pasted</span></div>
+          <div class="key"><kbd>Enter</kbd><span><b>Copy</b> the selected GIF, then Ctrl+V in Discord</span></div>
+          <div class="key"><kbd>F</kbd><span><b>Favourite</b> the selected GIF</span></div>
+          <div class="key"><kbd>T</kbd><span><b>Tag</b> the selected GIF</span></div>
+          <div class="key"><kbd>Esc</kbd><span><b>Back</b> to where you were</span></div>
+        </div>
+      </div>
+      <div class="panel glass">
+        <h3>Up and running in a minute</h3>
+        <ol class="steps">
+          <li><span><b>Download</b> GifHound.exe into its own folder (any drive) and run it. There's no installer.</span></li>
+          <li><span>Paste GIF links into the <b>Add</b> box, type a few tags, click <b>Save copies</b>.</span></li>
+          <li><span>Or <b>import</b>: your Discord data package, or your Telegram saved GIFs.</span></li>
+          <li><span>In Discord press <b>Ctrl+Alt+G</b>, type a tag, press <b>Enter</b>. Done.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>A look inside</h2>
+    <p class="sub">Frutiger aero, after dark.</p>
+    <div class="gallery">
+      <figure class="glass"><img src="img/library.jpg" alt="Library view" loading="lazy"><figcaption>Your library: tags on the left, favourites starred, rescued GIFs marked.</figcaption></figure>
+      <figure class="glass"><img src="img/import.jpg" alt="Telegram import" loading="lazy"><figcaption>Import from Discord or Telegram, with a step-by-step guide for each.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>Questions</h2>
+    <p class="sub">The short answers.</p>
+    <div class="faq">
+      <details class="glass"><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>That's SmartScreen. It warns about any new app that isn't code-signed. Click <b>More info → Run anyway</b>. The full source code is in the GitHub repository if you'd like to check it or build it yourself.</p></details>
+      <details class="glass"><summary>Where are my GIFs stored?</summary><p>In the same folder as GifHound.exe: <code>library</code> holds the GIFs, <code>data</code> the tags and settings. Nothing is written to AppData or uploaded anywhere. Put the folder on any drive you like.</p></details>
+      <details class="glass"><summary>How do I get my Discord favourites in?</summary><p>Request your data package in Discord (<b>Settings → Data &amp; Privacy → Request all of my data</b>). When the email arrives, drop the zip on GifHound's Import window. It lists the GIF links it finds, favourites first, and saves the ones you tick. Discord attachment links expire after about a day, so some old ones may already be gone; Tenor and Giphy ones usually still work.</p></details>
+      <details class="glass"><summary>How does the Telegram import work?</summary><p>For your saved GIFs panel, create a free API ID at my.telegram.org (the app walks you through it, about two minutes), then log in once with the code Telegram sends you. For GIFs sent in chats, export from Telegram Desktop as JSON and choose that folder. Telegram's exports don't include the saved GIFs panel, so that one needs the login.</p></details>
+      <details class="glass"><summary>Why do some GIFs become bigger or smaller when I send them?</summary><p>Discord plays MP4s as videos with a play button. GifHound converts them to real looping GIFs using ffmpeg (one click to install in Settings) and shrinks them to fit your upload limit. Your saved copy is never changed.</p></details>
+      <details class="glass"><summary>How do I back up or move my library?</summary><p>Settings → <b>Back up now</b> makes one zip in the <code>backups</code> folder. To restore, unzip it into the GifHound folder. Or just copy the whole folder.</p></details>
+    </div>
+  </section>
+
+  <section>
+    <div class="support glass">
+      <div class="cup"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.5 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.5 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></div>
+      <h2>Rescued your favourite GIF?</h2>
+      <p class="sub">GifHound is free and always will be. If it's useful to you, a coffee on Ko-fi keeps the NightHound projects coming.</p>
+      <a class="btn gold" href="https://ko-fi.com/noxdog" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.5 3 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5 21 5 23 8.5 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg><span>Support on Ko-fi</span></a>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap row">
+  <span>© 2026 <a href="https://nighthounddev.fyi">NightHound Dev</a> · GifHound is free software (<a href="https://github.com/NoxDog/GifHound/blob/main/LICENSE">GPL-3.0</a>)</span>
+  <span><a href="https://github.com/NoxDog/GifHound">GitHub</a> · <a href="https://github.com/NoxDog/GifHound/releases">Releases</a> · <a href="https://ko-fi.com/noxdog" target="_blank" rel="noopener">Ko-fi</a></span>
+</div></footer>
+
+<script>
+for (let i=0;i<12;i++){ const b=document.createElement('div'); b.className='bubble'; const s=10+Math.random()*38;
+  b.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${28+Math.random()*30}s;animation-delay:-${Math.random()*50}s;opacity:${.3+Math.random()*.4}`;
+  document.getElementById('bg').appendChild(b); }
+</script>
+</body>
+</html>

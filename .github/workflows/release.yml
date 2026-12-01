@@ -1,0 +1,55 @@
+# Builds GifHound.exe from source and publishes a GitHub release.
+# Run it from the Actions tab ("Run workflow", enter a version like v0.2.0),
+# or push a version tag. Release notes come from .github/release-notes/<tag>.md
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to release (e.g. v0.2.0)"
+        required: true
+        default: "v0.2.0"
+  push:
+    tags: ["v*"]
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Check release notes exist
+        run: test -f ".github/release-notes/${TAG}.md" || { echo "Missing .github/release-notes/${TAG}.md"; exit 1; }
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build Windows exe
+        run: |
+          go install github.com/tc-hib/go-winres@latest
+          go-winres make --in winres/winres.json --arch amd64
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H windowsgui -s -w" -o GifHound.exe .
+          sha256sum GifHound.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: GifHound ${{ env.TAG }}
+          body_path: .github/release-notes/${{ env.TAG }}.md
+          files: |
+            GifHound.exe
+            SHA256SUMS.txt
