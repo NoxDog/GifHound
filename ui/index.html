@@ -135,7 +135,7 @@ textarea.field{height:auto;padding:8px 12px;resize:vertical}
 #count{color:var(--dim);font-size:12.5px;white-space:nowrap}
 #gridbar>.hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 body.detail #gridbar>.hint{display:none}
-#grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:8px;align-content:start;padding:2px 6px 10px 2px}
+#grid{flex:1;overflow:auto;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:8px;align-content:start;padding:2px 6px 10px 2px}
 .tile{position:relative;border-radius:12px;overflow:hidden;cursor:pointer;border:1px solid var(--edge);
   background:radial-gradient(circle at 50% 30%,rgba(63,212,255,.07),rgba(0,0,0,.5));box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .tile::before{content:"";display:block;padding-top:100%} /* square tiles at any width */

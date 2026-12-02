@@ -13,7 +13,7 @@ import (
 
 const (
 	appName    = "GifHound"
-	appVersion = "0.3.1"
+	appVersion = "0.3.2"
 )
 
 // Platform is everything that talks to Windows itself.
