@@ -456,6 +456,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		reply(w, nil, a.TG.Logout())
 
 	case "links/check":
+		if a.Settings().NoLinkCheck {
+			reply(w, nil, fmt.Errorf("the dead-link checker is turned off in Settings"))
+			return
+		}
 		reply(w, map[string]bool{"started": a.CheckLinks()}, nil)
 
 	case "backup":

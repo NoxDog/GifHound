@@ -164,7 +164,10 @@ body.detail #gridbar>.hint{display:none}
 #views .chip.on.fav{color:#3a2600;border-color:rgba(140,90,0,.9);background:linear-gradient(180deg,#fff1b8,#ffcf5a 50%,#f0a81e 51%,#ffe08a);box-shadow:0 0 10px rgba(255,207,90,.45)}
 #views .chip.on.dead{color:#3a0716;border-color:rgba(140,20,50,.9);background:linear-gradient(180deg,#ffd0dc,#ff7f9d 50%,#e8456f 51%,#ff98b2)}
 /* the favourite marker: a glossy gold star in the corner */
-.star{position:absolute;top:5px;left:5px;width:26px;height:26px;z-index:2;filter:drop-shadow(0 0 6px rgba(255,200,60,.75)) drop-shadow(0 2px 2px rgba(0,0,0,.6));pointer-events:none;animation:starin .35s cubic-bezier(.3,1.6,.5,1)}
+.star{position:absolute;top:5px;left:5px;width:26px;height:26px;z-index:2;filter:drop-shadow(0 0 6px rgba(255,200,60,.75)) drop-shadow(0 2px 2px rgba(0,0,0,.6));pointer-events:none}
+.star.new{animation:starin .35s cubic-bezier(.3,1.6,.5,1)}
+.tile.wiggle{animation:wiggle .5s ease-in-out}
+@keyframes wiggle{0%,100%{rotate:0deg}20%{rotate:-4deg}45%{rotate:3deg}70%{rotate:-1.5deg}85%{rotate:.5deg}}
 .tile .star+.kind{left:34px}
 @keyframes starin{from{transform:scale(.2) rotate(-60deg);opacity:0}}
 .tile .acts button.faved svg{fill:#ffcf5a;stroke:#7a4b00}
@@ -174,6 +177,7 @@ body.detail #gridbar>.hint{display:none}
 #rescue b{display:block;font-size:20px;color:var(--lime);text-shadow:0 0 10px rgba(157,255,110,.5);line-height:1.1}
 #rescue:hover{border-color:rgba(157,255,110,.5)}
 #rescue .bar{margin-top:6px}
+.nolinks #rescue,.nolinks #vDeadChip,.nolinks .tile .ribbon{display:none!important}
 .sugchip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px dashed rgba(63,212,255,.45);font-size:12px;color:#aee6ff;cursor:pointer}
 .sugchip:hover{border-style:solid;background:rgba(63,212,255,.12);color:#fff}
 .pill{display:inline-block;padding:0 7px;border-radius:999px;font-size:11px;font-weight:600;margin-left:6px}
@@ -443,7 +447,7 @@ body.picker #pickhint{display:inline}
         <label>Tile size</label><input type="range" id="sTile" min="110" max="320" step="10">
         <label>ffmpeg (for conversion)</label><div class="row"><span id="sFf"></span><button class="btn small aqua" id="sFfGo">Download ffmpeg</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sFfBar"><i></i></div></div>
         <label>Backup</label><div class="row"><button class="btn small lime" id="sBackup">Back up now</button><button class="btn small" id="sBackups">Open backups</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sBkBar"><i></i></div><span class="hint" id="sBkNote">Zips every GIF, tag and setting into the backups folder.</span></div>
-        <label>Dead-link checker</label><div class="row"><button class="btn small" id="sLinks">Check links now</button><span class="hint" id="sLinkNote"></span></div>
+        <label>Dead-link checker</label><div class="row"><div class="toggle" id="sLinkOn" title="Turn the dead-link checker on or off"></div><button class="btn small" id="sLinks">Check links now</button><span class="hint" id="sLinkNote"></span></div>
         <label>Everything is stored in</label><div class="row"><b id="sRoot" style="font-weight:500;user-select:text"></b><button class="btn small" id="sOpen">Open folder</button></div>
       </div>
     </div>
@@ -495,7 +499,8 @@ function splash(el){
     Object.assign(b.style,{width:z+"px",height:z+"px",marginLeft:-z/2+"px",marginTop:-z/2+"px"});
     b.animate([{transform:"translate(0,0) scale(.3)",opacity:0},{opacity:1,offset:.2},{transform:`translate(${(Math.random()-.5)*40}px,${-60-Math.random()*70}px) scale(1)`,opacity:0}],{duration:900+Math.random()*500,delay:Math.random()*120,easing:"ease-out"}).onfinish=()=>b.remove()}
 }
-$("#grid").addEventListener("animationend",e=>{if(e.animationName==="flash")e.target.classList.remove("flash");if(e.animationName==="tilein")e.target.classList.remove("in")});
+$("#grid").addEventListener("animationend",e=>{if(e.animationName==="flash")e.target.classList.remove("flash");if(e.animationName==="tilein")e.target.classList.remove("in");if(e.animationName==="wiggle")e.target.classList.remove("wiggle")});
+function applyLinkCheck(){document.body.classList.toggle("nolinks",!!S.settings.noLinkCheck)}
 function renderFxSettings(){const on=fx("all");$("#sFx").classList.toggle("on",(S.settings.effects||{}).all!==false);
   $("#sFxList").classList.toggle("off",(S.settings.effects||{}).all===false);
   $("#sFxList").innerHTML=FX.map(([k,n,h])=>`<div class="toggle ${(S.settings.effects||{})[k]!==false?"on":""}" data-fx="${k}"></div><span title="${esc(h)}">${n} <span class="hint">${h}</span></span>`).join("")}
@@ -509,7 +514,7 @@ for(let i=0;i<14;i++){const b=document.createElement("div");b.className="bubble"
 const S={view:"",gifs:[],tags:[],q:"",sort:"recent",cur:-1,sel:new Set(),detail:null,settings:{},state:{},picker:false,activeTags:[]};
 
 async function loadState(){S.state=await api("state");S.settings=S.state.settings;S.sort=S.settings.sort||"recent";
-  document.documentElement.style.setProperty("--tile",(S.settings.tileSize||180)+"px");applyFx();
+  document.documentElement.style.setProperty("--tile",(S.settings.tileSize||180)+"px");applyFx();applyLinkCheck();
   $("#failN").textContent=S.state.failed||"";
   $$("#sort button").forEach(b=>b.classList.toggle("on",b.dataset.s===S.sort));
   if(S.state.hotkeyErr) toast(S.state.hotkeyErr,"err");
@@ -593,6 +598,7 @@ function renderGrid(){
   }
   grid.style.display=""; emp.classList.remove("show");
   const casc=S.cascade; S.cascade=false;
+  if(!casc&&patchGrid()) return;
   // keep already-loaded media so a refresh (favourite, tag edit) doesn't blank the grid
   const old=new Map([...grid.querySelectorAll(".tile")].map(t=>[t.dataset.id,t.querySelector("img[src],video[src]")]).filter(x=>x[1]));
   grid.innerHTML=S.gifs.map((g,i)=>`<div class="tile ${i===S.cur?"cur":""} ${S.sel.has(g.id)?"sel":""} ${casc&&i<48?"in":""}" ${casc&&i<48?`style="--d:${i*22}ms"`:""} data-i="${i}" data-id="${g.id}">${mediaEl(g)}
@@ -602,6 +608,23 @@ function renderGrid(){
   if(!casc) grid.querySelectorAll(".tile").forEach(t=>{const m=old.get(t.dataset.id),n=t.querySelector("img,video");if(m&&n)n.replaceWith(m)});
   grid.querySelectorAll(".tile").forEach(t=>io.observe(t));
   grid.querySelectorAll("img,video").forEach(el=>el.addEventListener(el.tagName==="VIDEO"?"loadeddata":"load",()=>measure(el),{once:true}));
+}
+// Update tiles in place when the list itself hasn't changed, so a favourite or tag edit
+// doesn't rebuild (and visibly jump) every tile.
+function patchGrid(){
+  const grid=$("#grid"), tiles=[...grid.querySelectorAll(":scope>.tile")];
+  if(tiles.length!==S.gifs.length||tiles.some((t,i)=>t.dataset.id!==String(S.gifs[i].id))) return false;
+  tiles.forEach((t,i)=>{const g=S.gifs[i];t.dataset.i=i;
+    t.classList.toggle("cur",i===S.cur);t.classList.toggle("sel",S.sel.has(g.id));
+    const st=t.querySelector(".star"),m=t.querySelector("img,video");
+    if(g.fav&&!st&&m){m.insertAdjacentHTML("afterend",STAR);t.querySelector(".star").classList.add("new")}
+    if(!g.fav&&st) st.remove();
+    const rb=t.querySelector(".ribbon"),dead=g.link==="dead";
+    if(dead&&!rb) t.querySelector(".acts").insertAdjacentHTML("beforebegin",`<span class="ribbon" title="Original link is dead: ${esc(g.linkNote)}">RESCUED</span>`);
+    if(!dead&&rb) rb.remove();
+    const fb=t.querySelector('.acts [data-a="fav"]'); if(fb) fb.classList.toggle("faved",!!g.fav);
+    const tt=t.querySelector(".tt"); if(tt) tt.textContent=label(g)});
+  return true;
 }
 function setCur(i,scroll){
   if(i<0||i>=S.gifs.length) return;
@@ -648,7 +671,9 @@ $("#grid").addEventListener("dblclick",e=>{const t=e.target.closest(".tile");if(
 function toggleSel(id,t){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);t?.classList.toggle("sel",S.sel.has(id));renderBulk()}
 
 async function toggleFav(g,from){if(!g)return;try{const adding=!g.fav;await api("gif",{id:g.id,mode:"fav"});
-  if(adding){const t=$(`#grid .tile[data-i="${S.gifs.indexOf(g)}"]`);sparkle(from&&from.isConnected?from:(t||$("#dFav")))}toast(g.fav?"Removed from favourites":"★ Added to favourites","ok");load(true)}catch(e){toast(e.message,"err")}}
+  const t=$(`#grid .tile[data-id="${g.id}"]`);
+  if(t){t.classList.remove("wiggle");void t.offsetWidth;t.classList.add("wiggle")}
+  if(adding) sparkle(from&&from.isConnected?from:(t||$("#dFav")));toast(g.fav?"Removed from favourites":"★ Added to favourites","ok");load(true)}catch(e){toast(e.message,"err")}}
 async function send(g,mode){
   if(!g) return;
   try{
@@ -693,7 +718,7 @@ function renderDetail(g){
       <span>Added</span><b>${new Date(g.added*1000).toLocaleDateString()}</b>
       <span>Sent</span><b>${g.uses} time${g.uses===1?"":"s"}</b>
       ${g.pageUrl||g.url?`<span>Link</span><a id="dUrl" title="${esc(g.pageUrl||g.url)}">${esc(g.pageUrl||g.url)}</a>`:""}
-      ${g.link?`<span>Status</span><b>${g.link==="dead"?`<span class="pill dead">dead</span> ${esc(g.linkNote)}, your copy is safe`:`<span class="pill ok">still online</span>`}</b>`:""}
+      ${g.link&&!S.settings.noLinkCheck?`<span>Status</span><b>${g.link==="dead"?`<span class="pill dead">dead</span> ${esc(g.linkNote)}, your copy is safe`:`<span class="pill ok">still online</span>`}</b>`:""}
     </div>
     <div class="spacer"></div>
     <button class="btn rose small" id="dDel" style="align-self:flex-start">Delete</button>`;
@@ -956,7 +981,7 @@ function fillSettings(){const s=S.settings;$("#sHotkey").value=s.hotkey;$("#sAut
   $("#sFf").innerHTML=S.state.ffmpeg?`<span style="color:var(--lime)">Installed</span>`:`<span style="color:var(--amber)">Not installed</span>`;$("#sFfGo").style.display=S.state.ffmpeg?"none":"";
   $("#sRoot").textContent=S.state.root;$("#sVer").textContent="GifHound "+S.state.version;
   if(S.state.hotkeyErr)$("#sHotErr").textContent=S.state.hotkeyErr;
-  const st=S.state.links||{};$("#sLinkNote").textContent=st.last?`Last checked ${new Date(st.last*1000).toLocaleString()}: ${st.dead} dead, ${st.ok} alive.`:"Checks every saved link weekly by itself."}
+  const st=S.state.links||{};$("#sLinkNote").textContent=st.last?`Last checked ${new Date(st.last*1000).toLocaleString()}: ${st.dead} dead, ${st.ok} alive.`:"Checks every saved link weekly by itself.";renderLinkSetting()}
 const saveSettings=()=>api("settings",S.settings).catch(e=>toast(e.message,"err"));
 $("#sHotkey").addEventListener("keydown",e=>{e.stopPropagation();e.preventDefault();if(["Control","Alt","Shift","Meta"].includes(e.key))return;
   const k=(e.ctrlKey?"Ctrl+":"")+(e.altKey?"Alt+":"")+(e.shiftKey?"Shift+":"")+(e.key.length===1?e.key.toUpperCase():e.key);
@@ -973,6 +998,11 @@ $("#sOpen").onclick=()=>api("reveal",{});
 $("#sBackups").onclick=()=>api("reveal",{what:"backups"});
 $("#sBackup").onclick=async()=>{$("#sBackup").disabled=true;$("#sBkBar").style.display="";$("#sBkNote").textContent="Backing up…";await api("backup",{}).catch(e=>toast(e.message,"err"))};
 $("#sLinks").onclick=()=>startLinkCheck();
+function renderLinkSetting(){const off=!!S.settings.noLinkCheck;$("#sLinkOn").classList.toggle("on",!off);$("#sLinks").style.display=off?"none":"";
+  if(off)$("#sLinkNote").textContent="Off. GifHound won't check links or show rescued GIFs."}
+$("#sLinkOn").onclick=()=>{S.settings.noLinkCheck=!S.settings.noLinkCheck;applyLinkCheck();saveSettings();
+  if(S.settings.noLinkCheck){linkProg=null;if(S.view==="dead"){S.view="";$$("#views .chip").forEach(x=>x.classList.toggle("on",x.dataset.v===""));load()}}
+  fillSettings();if(S.detail){const g=S.gifs.find(x=>x.id===S.detail);if(g)renderDetail(g)}};
 $("#sFfGo").onclick=async()=>{$("#sFfGo").disabled=true;$("#sFfBar").style.display="";await api("ffmpeg/install",{}).catch(e=>toast(e.message,"err"))};
 
 /* ---------- live events ---------- */
@@ -985,7 +1015,7 @@ function connect(){
     if(ev.type==="links"){const d=ev.data;
       if(d.finished){linkProg=null;S.state.links=d.stats;renderRescue();renderCounts();
         toast(d.stats.dead?`Link check done: ${d.stats.dead} original link${d.stats.dead===1?" is":"s are"} dead. Your copies are safe.`:"Link check done: every link still works","ok")}
-      else{linkProg=d;renderRescue()}}
+      else if(!S.settings.noLinkCheck){linkProg=d;renderRescue()}}
     if(ev.type==="backup"){const d=ev.data;
       if(d.total)$("#sBkBar i").style.width=(100*d.done/d.total)+"%";
       if(d.finished){$("#sBackup").disabled=false;$("#sBkBar").style.display="none";

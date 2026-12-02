@@ -161,6 +161,9 @@ func checkLink(u string) (string, string) {
 
 // CheckLinks tests every saved gif's original link, a few at a time.
 func (a *App) CheckLinks() bool {
+	if a.Settings().NoLinkCheck {
+		return false
+	}
 	if !a.links.running.CompareAndSwap(false, true) {
 		return false
 	}
@@ -182,6 +185,10 @@ func (a *App) CheckLinks() bool {
 			go func() {
 				defer wg.Done()
 				for g := range jobs {
+					if a.Settings().NoLinkCheck { // switched off mid-run: let the rest drain
+						done.Add(1)
+						continue
+					}
 					state, note := checkLink(linkOf(g))
 					if state != "" {
 						a.Store.SetLink(g.ID, state, note)
@@ -207,6 +214,9 @@ func (a *App) CheckLinks() bool {
 // AutoCheckLinks runs the checker in the background once a week.
 func (a *App) AutoCheckLinks() {
 	time.Sleep(20 * time.Second)
+	if a.Settings().NoLinkCheck {
+		return
+	}
 	if st := a.LinkStats(); st.Linked > 0 && time.Since(time.Unix(st.Last, 0)) > 7*24*time.Hour {
 		a.CheckLinks()
 	}

@@ -13,7 +13,7 @@ import (
 
 const (
 	appName    = "GifHound"
-	appVersion = "0.3.0"
+	appVersion = "0.3.1"
 )
 
 // Platform is everything that talks to Windows itself.
@@ -37,6 +37,9 @@ type Settings struct {
 	// Effects switches the fun effects off one by one ("all" is the master
 	// switch). A missing entry means on.
 	Effects map[string]bool `json:"effects,omitempty"`
+	// NoLinkCheck turns the dead-link checker off: it never runs and its
+	// card, chip and RESCUED ribbons are hidden.
+	NoLinkCheck bool `json:"noLinkCheck,omitempty"`
 }
 
 func defaultSettings() Settings {
