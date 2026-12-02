@@ -40,6 +40,7 @@
 - **Duplicate finder:** spots the same GIF saved twice, even re-encoded. Keep one; the tags merge.
 - **Bulk tagging:** Ctrl/Shift+click to select many, then tag, untag or delete.
 - **One-click backup** to a zip in the `backups` folder.
+- **A bit of fun**: GIFs pop out and glow under the mouse, gold stars burst when you favourite, bubbles splash when you copy. Each effect has its own switch in Settings.
 
 ## Keys
 | Key | Action |

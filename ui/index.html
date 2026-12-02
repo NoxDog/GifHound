@@ -88,9 +88,15 @@ input,button,textarea,select{font:inherit;color:inherit}
   background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.04) 50%,rgba(255,255,255,.015) 51%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 10px rgba(0,0,0,.3)}
 .btn:hover{border-color:var(--edge2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 12px rgba(63,212,255,.3)}
 .btn:disabled{opacity:.45;cursor:default}
-.btn.aqua{color:#03263f;border-color:rgba(0,70,130,.9);background:linear-gradient(180deg,#b5f2ff,#45cbf6 50%,#21b2ea 51%,#7ee0ff);box-shadow:0 0 12px rgba(63,212,255,.4),inset 0 1px 0 rgba(255,255,255,.75)}
-.btn.lime{color:#123b05;border-color:rgba(40,110,10,.9);background:linear-gradient(180deg,#d4ff9e 0%,#8fe65a 46%,#3fae1f 50%,#5cc935 78%,#a8f27a 100%);box-shadow:0 0 12px rgba(157,255,110,.35),inset 0 1px 0 rgba(255,255,255,.7)}
-.btn.rose{color:#3a0716;border-color:rgba(140,20,50,.9);background:linear-gradient(180deg,#ffd0dc,#ff7f9d 50%,#e8456f 51%,#ff98b2);box-shadow:0 0 12px rgba(255,111,145,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+/* coloured buttons: a smooth body with the shine on the rounded ends, so the middle stays clear for the text */
+.btn.aqua,.btn.lime,.btn.rose,.btn.gold{--hi:rgba(255,255,255,.85);--lo:rgba(255,255,255,.32);
+  background-image:radial-gradient(ellipse 10px 5px at 12px 6px,var(--hi),transparent),radial-gradient(ellipse 10px 5px at calc(100% - 12px) 6px,var(--hi),transparent),
+    radial-gradient(ellipse 8px 4px at 11px calc(100% - 5px),var(--lo),transparent),radial-gradient(ellipse 8px 4px at calc(100% - 11px) calc(100% - 5px),var(--lo),transparent),var(--body)}
+.btn.small.aqua,.btn.small.lime,.btn.small.rose,.btn.small.gold{background-image:radial-gradient(ellipse 7px 3.5px at 9px 4.5px,var(--hi),transparent),radial-gradient(ellipse 7px 3.5px at calc(100% - 9px) 4.5px,var(--hi),transparent),var(--body)}
+.btn.aqua{color:#03263f;border-color:rgba(0,70,130,.9);--body:linear-gradient(180deg,#8fe6ff,#45cbf6 55%,#2ab6ec);box-shadow:0 0 12px rgba(63,212,255,.4),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 6px rgba(0,60,120,.25)}
+.btn.lime{color:#123b05;border-color:rgba(40,110,10,.9);--body:linear-gradient(180deg,#bdf88a,#86e052 55%,#5cc935);box-shadow:0 0 12px rgba(157,255,110,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 6px rgba(20,80,0,.25)}
+.btn.rose{color:#3a0716;border-color:rgba(140,20,50,.9);--body:linear-gradient(180deg,#ffb2c6,#ff7f9d 55%,#ec5a80);box-shadow:0 0 12px rgba(255,111,145,.35),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 6px rgba(120,0,40,.25)}
+.btn.gold{color:#3a2600;border-color:rgba(140,90,0,.9);--body:linear-gradient(180deg,#ffe795,#ffcf5a 55%,#f3b232);box-shadow:0 0 12px rgba(255,207,90,.4),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 6px rgba(120,70,0,.25)}
 .btn.small{padding:3px 11px;font-size:12px}
 
 /* link box */
@@ -227,6 +233,31 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .bar{height:8px;border-radius:999px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid var(--edge)}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--aqua2),var(--teal))}
 
+
+/* ---------- fun effects (each one is switched by a body class from Settings) ---------- */
+.tile{transition:transform .22s cubic-bezier(.3,1.5,.5,1),box-shadow .2s,border-color .2s}
+.fx-pop #grid{padding:8px 10px 14px 8px}
+.fx-pop .tile:hover{transform:translateY(-4px) scale(1.045);z-index:3;box-shadow:0 12px 26px rgba(0,0,0,.6),0 0 16px rgba(63,212,255,.25)}
+.fx-glow .tile:hover{border-color:rgba(140,240,255,.9);animation:glow 1.6s ease-in-out infinite}
+.fx-glow .tile.flash:hover{animation:flash .6s}
+@keyframes glow{0%,100%{box-shadow:0 0 0 1px rgba(63,212,255,.55),0 0 18px rgba(63,212,255,.5),0 0 38px rgba(47,243,207,.18),0 10px 24px rgba(0,0,0,.55)}
+  50%{box-shadow:0 0 0 1px rgba(157,255,110,.6),0 0 26px rgba(47,243,207,.6),0 0 54px rgba(63,212,255,.28),0 10px 24px rgba(0,0,0,.55)}}
+.tile .glint{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px;z-index:1}
+.tile .glint::before{content:"";position:absolute;top:-20%;bottom:-20%;width:38%;left:-60%;transform:skewX(-20deg);opacity:0;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.28),rgba(255,255,255,0))}
+.fx-shimmer .tile:hover .glint::before{animation:glint .75s ease-out}
+@keyframes glint{0%{left:-60%;opacity:1}100%{left:130%;opacity:1}}
+.fx-cascade .tile.in{animation:tilein .42s cubic-bezier(.25,1.3,.5,1) both;animation-delay:var(--d)}
+@keyframes tilein{from{opacity:0;transform:translateY(14px) scale(.92)}}
+body:not(.fx-bubbles) #bg .bubble{display:none}
+#fxlayer{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+#fxlayer .spark{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px}
+#fxlayer .spark svg.star{position:static;width:100%;height:100%;animation:none;filter:drop-shadow(0 0 5px rgba(255,220,110,.95))}
+#fxlayer .dot{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #ffe28a,0 0 3px #fff}
+#fxlayer .ring{position:absolute;border-radius:50%;border:2px solid rgba(140,240,255,.85);box-shadow:0 0 14px rgba(63,212,255,.7),inset 0 0 10px rgba(63,212,255,.4)}
+#fxlayer .bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 10%,rgba(160,235,255,.25) 30%,rgba(90,200,255,.08) 60%,rgba(150,230,255,.5) 74%,transparent 76%)}
+.fxlist{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
+.fxlist.off{opacity:.45;pointer-events:none}
 /* telegram import */
 .routes{display:flex;flex-direction:column;gap:12px}
 .route{border:1px solid var(--edge);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01))}
@@ -407,6 +438,8 @@ body.picker #pickhint{display:inline}
         <label>Enter pastes for me</label><div class="row"><div class="toggle" id="sAuto"></div><span class="hint">In the picker, Enter puts the GIF straight into the app you were in.</span></div>
         <label>Send videos as real GIFs</label><div class="row"><div class="toggle" id="sAsGif"></div><span class="hint">Discord shows MP4s with a play button. This converts them to looping GIFs.</span></div>
         <label>Upload size limit</label><div class="seg" id="sMax"><button data-v="10">10 MB (free)</button><button data-v="50">50 MB</button><button data-v="500">500 MB (Nitro)</button></div>
+        <label>Fun effects</label><div class="row"><div class="toggle" id="sFx"></div><span class="hint">All the extra shine. Turn it off for a calm, plain library.</span></div>
+        <label></label><div class="fxlist" id="sFxList"></div>
         <label>Tile size</label><input type="range" id="sTile" min="110" max="320" step="10">
         <label>ffmpeg (for conversion)</label><div class="row"><span id="sFf"></span><button class="btn small aqua" id="sFfGo">Download ffmpeg</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sFfBar"><i></i></div></div>
         <label>Backup</label><div class="row"><button class="btn small lime" id="sBackup">Back up now</button><button class="btn small" id="sBackups">Open backups</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sBkBar"><i></i></div><span class="hint" id="sBkNote">Zips every GIF, tag and setting into the backups folder.</span></div>
@@ -436,6 +469,38 @@ async function api(path,body,raw){
 }
 function toast(msg,kind){const t=document.createElement("div");t.className="toast "+(kind||"");t.textContent=msg;$("#toasts").append(t);setTimeout(()=>t.remove(),kind==="err"?5200:2600)}
 
+
+/* ---------- fun effects ---------- */
+const FX=[["pop","Pop out on hover","GIFs lift up a little under the mouse."],["glow","Glow on hover","A soft aqua glow pulses around the GIF you point at."],
+  ["shimmer","Shine sweep","A glint of light slides across a GIF when you point at it."],["sparkle","Sparkle on favourite","Gold stars burst out when you favourite something."],
+  ["splash","Bubble splash on copy","A ripple and a few bubbles pop when a GIF is copied."],["cascade","Tiles float in","GIFs drift into place when you search or switch views."],
+  ["bubbles","Background bubbles","Bubbles rising slowly behind everything."]];
+const fx=k=>{const e=S.settings.effects||{};return e.all!==false&&e[k]!==false};
+function applyFx(){FX.forEach(([k])=>document.body.classList.toggle("fx-"+k,fx(k)))}
+const fxl=document.createElement("div");fxl.id="fxlayer";document.body.append(fxl);
+function centerOf(el){const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r]}
+function part(cls,x,y,html){const d=document.createElement("div");d.className=cls;d.style.left=x+"px";d.style.top=y+"px";if(html)d.innerHTML=html;fxl.append(d);return d}
+function sparkle(el){
+  if(!el||!fx("sparkle"))return; const [x,y,r]=centerOf(el); const spread=Math.max(90,Math.min(r.width,200)*.8);
+  for(let i=0;i<20;i++){const a=Math.PI*2*i/20+Math.random()*.4, d=spread*(.55+Math.random()*.6), star=i%2===0;
+    const p=part(star?"spark":"dot",x,y,star?STAR:""); const sc=star?.6+Math.random()*.7:1;
+    p.animate([{transform:`translate(0,0) scale(.2) rotate(0deg)`,opacity:1},{transform:`translate(${Math.cos(a)*d*.7}px,${Math.sin(a)*d*.7}px) scale(${sc}) rotate(${(Math.random()-.5)*240}deg)`,opacity:1,offset:.6},
+      {transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+18}px) scale(${sc*.4}) rotate(${(Math.random()-.5)*360}deg)`,opacity:0}],{duration:800+Math.random()*300,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>p.remove()}
+}
+function splash(el){
+  if(!el||!fx("splash"))return; const [x,y,r]=centerOf(el); const s=Math.min(r.width,r.height);
+  const ring=part("ring",x,y); Object.assign(ring.style,{width:s*.4+"px",height:s*.4+"px",marginLeft:-s*.2+"px",marginTop:-s*.2+"px"});
+  ring.animate([{transform:"scale(.4)",opacity:1},{transform:"scale(2.6)",opacity:0}],{duration:650,easing:"ease-out"}).onfinish=()=>ring.remove();
+  for(let i=0;i<9;i++){const z=6+Math.random()*14, b=part("bub",x+(Math.random()-.5)*r.width*.6,y+(Math.random()-.2)*r.height*.3);
+    Object.assign(b.style,{width:z+"px",height:z+"px",marginLeft:-z/2+"px",marginTop:-z/2+"px"});
+    b.animate([{transform:"translate(0,0) scale(.3)",opacity:0},{opacity:1,offset:.2},{transform:`translate(${(Math.random()-.5)*40}px,${-60-Math.random()*70}px) scale(1)`,opacity:0}],{duration:900+Math.random()*500,delay:Math.random()*120,easing:"ease-out"}).onfinish=()=>b.remove()}
+}
+$("#grid").addEventListener("animationend",e=>{if(e.animationName==="flash")e.target.classList.remove("flash");if(e.animationName==="tilein")e.target.classList.remove("in")});
+function renderFxSettings(){const on=fx("all");$("#sFx").classList.toggle("on",(S.settings.effects||{}).all!==false);
+  $("#sFxList").classList.toggle("off",(S.settings.effects||{}).all===false);
+  $("#sFxList").innerHTML=FX.map(([k,n,h])=>`<div class="toggle ${(S.settings.effects||{})[k]!==false?"on":""}" data-fx="${k}"></div><span title="${esc(h)}">${n} <span class="hint">${h}</span></span>`).join("")}
+function setFx(k,v){S.settings.effects={...(S.settings.effects||{}),[k]:v};applyFx();renderFxSettings();saveSettings()}
+
 /* ---------- bubbles ---------- */
 for(let i=0;i<14;i++){const b=document.createElement("div");b.className="bubble";const s=8+Math.random()*26;
   Object.assign(b.style,{width:s+"px",height:s+"px",left:Math.random()*100+"%",animationDuration:(22+Math.random()*30)+"s",animationDelay:(-Math.random()*40)+"s"});$("#bg").append(b)}
@@ -444,7 +509,7 @@ for(let i=0;i<14;i++){const b=document.createElement("div");b.className="bubble"
 const S={view:"",gifs:[],tags:[],q:"",sort:"recent",cur:-1,sel:new Set(),detail:null,settings:{},state:{},picker:false,activeTags:[]};
 
 async function loadState(){S.state=await api("state");S.settings=S.state.settings;S.sort=S.settings.sort||"recent";
-  document.documentElement.style.setProperty("--tile",(S.settings.tileSize||180)+"px");
+  document.documentElement.style.setProperty("--tile",(S.settings.tileSize||180)+"px");applyFx();
   $("#failN").textContent=S.state.failed||"";
   $$("#sort button").forEach(b=>b.classList.toggle("on",b.dataset.s===S.sort));
   if(S.state.hotkeyErr) toast(S.state.hotkeyErr,"err");
@@ -457,6 +522,7 @@ async function load(keepCur){
   const [gifs,tags]=await Promise.all([api("gifs?q="+encodeURIComponent(q)+"&sort="+sort),api("tags?n=500")]);
   if(seq!==loadSeq) return;
   S.gifs=gifs; S.tags=tags;
+  S.cascade=!keepCur;
   if(!keepCur) S.cur=gifs.length?0:-1; else S.cur=Math.min(S.cur,gifs.length-1);
   for(const id of [...S.sel]) if(!gifs.some(g=>g.id===id)) S.sel.delete(id);
   renderTags(); renderGrid(); renderBulk(); renderCounts();
@@ -526,10 +592,14 @@ function renderGrid(){
     return;
   }
   grid.style.display=""; emp.classList.remove("show");
-  grid.innerHTML=S.gifs.map((g,i)=>`<div class="tile ${i===S.cur?"cur":""} ${S.sel.has(g.id)?"sel":""}" data-i="${i}">${mediaEl(g)}
+  const casc=S.cascade; S.cascade=false;
+  // keep already-loaded media so a refresh (favourite, tag edit) doesn't blank the grid
+  const old=new Map([...grid.querySelectorAll(".tile")].map(t=>[t.dataset.id,t.querySelector("img[src],video[src]")]).filter(x=>x[1]));
+  grid.innerHTML=S.gifs.map((g,i)=>`<div class="tile ${i===S.cur?"cur":""} ${S.sel.has(g.id)?"sel":""} ${casc&&i<48?"in":""}" ${casc&&i<48?`style="--d:${i*22}ms"`:""} data-i="${i}" data-id="${g.id}">${mediaEl(g)}
     ${g.fav?STAR:""}${g.ext!=="gif"?`<span class="kind">${g.ext.toUpperCase()}</span>`:""}${g.link==="dead"?`<span class="ribbon" title="Original link is dead: ${esc(g.linkNote)}">RESCUED</span>`:""}
     <div class="acts"><button data-a="fav" class="${g.fav?"faved":""}" title="Favourite (F)">${IC.star}</button><button data-a="copy" title="Copy (Enter)">${IC.copy}</button><button data-a="edit" title="Tags &amp; details">${IC.edit}</button></div>
-    <div class="tt">${esc(label(g))}</div></div>`).join("");
+    <i class="glint"></i><div class="tt">${esc(label(g))}</div></div>`).join("");
+  if(!casc) grid.querySelectorAll(".tile").forEach(t=>{const m=old.get(t.dataset.id),n=t.querySelector("img,video");if(m&&n)n.replaceWith(m)});
   grid.querySelectorAll(".tile").forEach(t=>io.observe(t));
   grid.querySelectorAll("img,video").forEach(el=>el.addEventListener(el.tagName==="VIDEO"?"loadeddata":"load",()=>measure(el),{once:true}));
 }
@@ -577,12 +647,14 @@ $("#grid").addEventListener("click",e=>{
 $("#grid").addEventListener("dblclick",e=>{const t=e.target.closest(".tile");if(t&&!e.target.closest(".acts"))send(S.gifs[+t.dataset.i],S.picker?"paste":"copy")});
 function toggleSel(id,t){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);t?.classList.toggle("sel",S.sel.has(id));renderBulk()}
 
-async function toggleFav(g){if(!g)return;try{await api("gif",{id:g.id,mode:"fav"});toast(g.fav?"Removed from favourites":"★ Added to favourites","ok");load(true)}catch(e){toast(e.message,"err")}}
+async function toggleFav(g,from){if(!g)return;try{const adding=!g.fav;await api("gif",{id:g.id,mode:"fav"});
+  if(adding){const t=$(`#grid .tile[data-i="${S.gifs.indexOf(g)}"]`);sparkle(from&&from.isConnected?from:(t||$("#dFav")))}toast(g.fav?"Removed from favourites":"★ Added to favourites","ok");load(true)}catch(e){toast(e.message,"err")}}
 async function send(g,mode){
   if(!g) return;
   try{
     const r=await api("send",{id:g.id,mode});
     const t=$(`#grid .tile[data-i="${S.gifs.indexOf(g)}"]`); if(t){t.classList.remove("flash");void t.offsetWidth;t.classList.add("flash")}
+    if(mode==="copy"||mode==="drag") splash(t||$("#dCopy"));
     if(mode==="link"){await navigator.clipboard.writeText(r.link).catch(()=>{});toast("Link copied","ok");return}
     if(r.note) toast(r.note); else if(mode==="copy") toast("Copied. Press Ctrl+V in Discord","ok");
     if(mode==="paste") setPicker(false);
@@ -610,7 +682,7 @@ function renderDetail(g){
   const keepFocus=document.activeElement?.id==="tagin";
   d.innerHTML=`<div class="row" style="justify-content:space-between"><div class="h" style="margin:0">Details</div><div class="iconbtn" id="dClose" style="width:28px;height:28px" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div></div>
     <div id="dprev" title="Drag me into Discord">${mediaEl(g,true)}</div>
-    <div class="row"><button class="btn ${g.fav?"":""}" id="dFav" style="${g.fav?"color:#3a2600;border-color:rgba(140,90,0,.9);background:linear-gradient(180deg,#fff1b8,#ffcf5a 50%,#f0a81e 51%,#ffe08a)":""}">${g.fav?"★ Favourite":"☆ Favourite"}</button><button class="btn aqua" id="dCopy">Copy</button><button class="btn" id="dLink">Copy link</button><button class="btn" id="dShow">Show file</button></div>
+    <div class="row"><button class="btn ${g.fav?"gold":""}" id="dFav">${g.fav?"★ Favourite":"☆ Favourite"}</button><button class="btn aqua" id="dCopy">Copy</button><button class="btn" id="dLink">Copy link</button><button class="btn" id="dShow">Show file</button></div>
     <div><div class="h">Title</div><input id="dTitle" class="field" style="width:100%" value="${esc(g.title)}" placeholder="optional name"></div>
     <div><div class="h">Tags</div><div class="tagedit" id="tagedit">${g.tags.map(t=>`<span class="chip on">${esc(t)}<span class="x" data-rm="${esc(t)}">×</span></span>`).join("")}<input id="tagin" placeholder="add a tag, Enter" spellcheck="false"><div class="suggest" id="tsug"></div></div>
       <div class="row" id="dSug" style="margin-top:6px"></div>
@@ -626,7 +698,7 @@ function renderDetail(g){
     <div class="spacer"></div>
     <button class="btn rose small" id="dDel" style="align-self:flex-start">Delete</button>`;
   $("#dClose").onclick=closeDetail;
-  $("#dCopy").onclick=()=>send(g,"copy"); $("#dFav").onclick=()=>toggleFav(g);
+  $("#dCopy").onclick=()=>send(g,"copy"); $("#dFav").onclick=e=>toggleFav(g,e.currentTarget);
   api("gif",{id:g.id,mode:"suggest"}).then(sug=>{const el=$("#dSug");if(!el||S.detail!==g.id)return;
     el.innerHTML=sug.length?`<span class="hint">Suggested:</span>`+sug.map(t=>`<span class="sugchip" data-sug="${esc(t)}">+ ${esc(t)}</span>`).join(""):"";
     el.onclick=e=>{const t=e.target.closest("[data-sug]");if(t)addTags(g,[t.dataset.sug])}}).catch(()=>{}); $("#dLink").onclick=()=>send(g,"link");
@@ -880,7 +952,7 @@ $("#dupeBody").addEventListener("click",async e=>{const k=e.target.dataset.keep,
 /* settings */
 $("#bSettings").onclick=async()=>{await loadState();fillSettings();openModal("mSettings")};
 function fillSettings(){const s=S.settings;$("#sHotkey").value=s.hotkey;$("#sAuto").classList.toggle("on",s.autoPaste);$("#sAsGif").classList.toggle("on",s.sendAsGif);
-  $$("#sMax button").forEach(b=>b.classList.toggle("on",+b.dataset.v===s.maxSendMB));$("#sTile").value=s.tileSize;
+  $$("#sMax button").forEach(b=>b.classList.toggle("on",+b.dataset.v===s.maxSendMB));$("#sTile").value=s.tileSize;renderFxSettings();
   $("#sFf").innerHTML=S.state.ffmpeg?`<span style="color:var(--lime)">Installed</span>`:`<span style="color:var(--amber)">Not installed</span>`;$("#sFfGo").style.display=S.state.ffmpeg?"none":"";
   $("#sRoot").textContent=S.state.root;$("#sVer").textContent="GifHound "+S.state.version;
   if(S.state.hotkeyErr)$("#sHotErr").textContent=S.state.hotkeyErr;
@@ -890,6 +962,8 @@ $("#sHotkey").addEventListener("keydown",e=>{e.stopPropagation();e.preventDefaul
   const k=(e.ctrlKey?"Ctrl+":"")+(e.altKey?"Alt+":"")+(e.shiftKey?"Shift+":"")+(e.key.length===1?e.key.toUpperCase():e.key);
   if(!e.ctrlKey&&!e.altKey&&!/^F\d+$/.test(e.key)){$("#sHotErr").textContent="Use Ctrl or Alt with a key, or an F-key.";return}
   e.target.value=k;S.settings.hotkey=k;saveSettings();$("#sHotErr").textContent="Saved. Applies next time GifHound starts."});
+$("#sFx").onclick=()=>setFx("all",(S.settings.effects||{}).all===false);
+$("#sFxList").onclick=e=>{const k=e.target.dataset&&e.target.dataset.fx;if(k)setFx(k,(S.settings.effects||{})[k]===false)};
 $("#sAuto").onclick=e=>{S.settings.autoPaste=!S.settings.autoPaste;e.target.classList.toggle("on");saveSettings()};
 $("#sAsGif").onclick=e=>{S.settings.sendAsGif=!S.settings.sendAsGif;e.target.classList.toggle("on");saveSettings()};
 $$("#sMax button").forEach(b=>b.onclick=()=>{S.settings.maxSendMB=+b.dataset.v;$$("#sMax button").forEach(x=>x.classList.toggle("on",x===b));saveSettings()});

@@ -13,7 +13,7 @@ import (
 
 const (
 	appName    = "GifHound"
-	appVersion = "0.2.0"
+	appVersion = "0.3.0"
 )
 
 // Platform is everything that talks to Windows itself.
@@ -34,6 +34,9 @@ type Settings struct {
 	MaxSendMB float64 `json:"maxSendMB"` // Discord upload limit (10 free, 50/500 Nitro)
 	Sort      string  `json:"sort"`
 	TileSize  int     `json:"tileSize"`
+	// Effects switches the fun effects off one by one ("all" is the master
+	// switch). A missing entry means on.
+	Effects map[string]bool `json:"effects,omitempty"`
 }
 
 func defaultSettings() Settings {
