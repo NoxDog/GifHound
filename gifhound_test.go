@@ -25,6 +25,7 @@ func (n *nopPlat) BackToPrevious()            {}
 func (n *nopPlat) StartDrag(string) error     { return nil }
 func (n *nopPlat) Reveal(string)              {}
 func (n *nopPlat) OpenURL(string)             {}
+func (n *nopPlat) ApplyUpdate(string) error   { return nil }
 
 func tinyGif(c uint8) []byte {
 	img := image.NewPaletted(image.Rect(0, 0, 4, 4), color.Palette{color.Black, color.Gray{c}})

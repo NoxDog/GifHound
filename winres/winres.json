@@ -1,7 +1,7 @@
 {
   "RT_GROUP_ICON": { "#1": { "0000": "icon.png" } },
   "RT_MANIFEST": { "#1": { "0409": {
-    "identity": { "name": "NightHoundDev.GifHound", "version": "0.3.2.0" },
+    "identity": { "name": "NightHoundDev.GifHound", "version": "0.4.0.0" },
     "description": "GifHound",
     "minimum-os": "win10",
     "execution-level": "as invoker",
@@ -19,14 +19,14 @@
     "use-common-controls-v6": true
   } } },
   "RT_VERSION": { "#1": { "0000": {
-    "fixed": { "file_version": "0.3.2.0", "product_version": "0.3.2.0" },
+    "fixed": { "file_version": "0.4.0.0", "product_version": "0.4.0.0" },
     "info": { "0409": {
       "CompanyName": "NightHound Dev",
       "FileDescription": "GifHound - tagged GIF library",
-      "FileVersion": "0.3.2",
+      "FileVersion": "0.4.0",
       "LegalCopyright": "NightHound Dev",
       "ProductName": "GifHound",
-      "ProductVersion": "0.3.2"
+      "ProductVersion": "0.4.0"
     } }
   } } }
 }

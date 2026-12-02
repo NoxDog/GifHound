@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -46,6 +47,7 @@ var (
 	procGlobalUnlock        = kernel32.NewProc("GlobalUnlock")
 	procGlobalFree          = kernel32.NewProc("GlobalFree")
 	procCreateMutexW        = kernel32.NewProc("CreateMutexW")
+	procCloseHandle         = kernel32.NewProc("CloseHandle")
 	dwmapi                  = syscall.NewLazyDLL("dwmapi.dll")
 	procDwmSetWindowAttr    = dwmapi.NewProc("DwmSetWindowAttribute")
 	shell32                 = syscall.NewLazyDLL("shell32.dll")
@@ -58,6 +60,7 @@ var (
 type winPlatform struct {
 	hwnd uintptr
 	ui   func(func()) // runs on the window's thread and waits
+	quit func()       // closes the window so GifHound exits
 
 	mu   sync.Mutex
 	prev uintptr // the window that was in front when the picker hotkey was pressed
@@ -389,4 +392,52 @@ func alreadyRunning() bool {
 		forceForeground(h)
 	}
 	return true
+}
+
+// waitForLock is used by a freshly updated GifHound: the old copy is still
+// closing, so wait (up to 20s) for it to let go of the single-instance lock.
+func waitForLock() bool {
+	name, _ := syscall.UTF16PtrFromString("Local\\NightHound.GifHound")
+	for i := 0; i < 80; i++ {
+		h, _, err := procCreateMutexW.Call(0, 0, uintptr(unsafe.Pointer(name)))
+		if err != syscall.Errno(183) {
+			return true
+		}
+		procCloseHandle.Call(h)
+		time.Sleep(250 * time.Millisecond)
+	}
+	return false
+}
+
+// ApplyUpdate moves the running exe aside (Windows allows renaming a running
+// exe, not deleting it), puts the new one in its place, starts it and closes
+// this copy. Everything stays inside the GifHound folder.
+func (p *winPlatform) ApplyUpdate(newExe string) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if r, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = r
+	}
+	old := filepath.Join(filepath.Dir(newExe), "GifHound.old.exe")
+	os.Remove(old)
+	if err := os.Rename(exe, old); err != nil {
+		return fmt.Errorf("couldn't move the old GifHound.exe aside: %v", err)
+	}
+	if err := os.Rename(newExe, exe); err != nil {
+		os.Rename(old, exe)
+		return fmt.Errorf("couldn't put the new GifHound.exe in place: %v", err)
+	}
+	cmd := exec.Command(exe, "--updated")
+	cmd.Dir = filepath.Dir(exe)
+	if err := cmd.Start(); err != nil {
+		os.Rename(exe, newExe)
+		os.Rename(old, exe)
+		return fmt.Errorf("couldn't start the new version: %v", err)
+	}
+	if p.quit != nil {
+		go func() { time.Sleep(400 * time.Millisecond); p.quit() }()
+	}
+	return nil
 }

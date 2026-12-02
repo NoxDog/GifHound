@@ -10,6 +10,7 @@ package main
 // Windows-only actions just logged.
 
 import (
+	"errors"
 	"log"
 	"os"
 	"os/exec"
@@ -24,6 +25,10 @@ func (devPlatform) StartDrag(p string) error   { log.Println("drag out:", p); re
 func (devPlatform) Reveal(p string)            { log.Println("reveal:", p) }
 func (devPlatform) OpenURL(u string)           { log.Println("open:", u) }
 func hideConsole(*exec.Cmd)                    {}
+func (devPlatform) ApplyUpdate(p string) error {
+	log.Println("would swap in update:", p)
+	return errors.New("updating only works in the Windows app")
+}
 
 func main() {
 	root := os.Getenv("GH_DIR")

@@ -212,7 +212,8 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		all, _ := a.Store.All()
 		failed, _ := a.Store.FailedList()
 		reply(w, map[string]any{"settings": a.Settings(), "ffmpeg": a.ffmpegPath() != "", "hotkeyErr": a.HotkeyErr,
-			"count": len(all), "failed": len(failed), "version": appVersion, "root": a.Root, "links": a.LinkStats()}, nil)
+			"count": len(all), "failed": len(failed), "version": appVersion, "root": a.Root, "links": a.LinkStats(), "updated": a.JustUpdated}, nil)
+		a.JustUpdated = false
 
 	case "gifs":
 		all, err := a.Store.All()
@@ -436,6 +437,34 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 				msg = err.Error()
 			}
 			a.Emit("ffmpeg", map[string]any{"finished": true, "error": msg, "ok": a.ffmpegPath() != ""})
+		}()
+		reply(w, nil, nil)
+
+	case "update/check":
+		info, err := a.CheckUpdate()
+		reply(w, info, err)
+
+	case "update/install":
+		if !a.updating.CompareAndSwap(false, true) {
+			reply(w, nil, fmt.Errorf("an update is already downloading"))
+			return
+		}
+		go func() {
+			defer a.updating.Store(false)
+			last := time.Time{}
+			path, info, err := a.DownloadUpdate(func(done, total int64) {
+				if time.Since(last) > 250*time.Millisecond {
+					last = time.Now()
+					a.Emit("update", map[string]int64{"done": done, "total": total})
+				}
+			})
+			if err == nil {
+				a.Emit("update", map[string]any{"restarting": true, "latest": info.Latest})
+				err = a.Plat.ApplyUpdate(path)
+			}
+			if err != nil {
+				a.Emit("update", map[string]any{"finished": true, "error": err.Error()})
+			}
 		}()
 		reply(w, nil, nil)
 

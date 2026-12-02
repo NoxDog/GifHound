@@ -30,7 +30,12 @@ func appRoot() string {
 }
 
 func main() {
-	if alreadyRunning() {
+	updated := len(os.Args) > 1 && os.Args[1] == "--updated"
+	if updated {
+		if !waitForLock() && alreadyRunning() {
+			return
+		}
+	} else if alreadyRunning() {
 		return
 	}
 	root := appRoot()
@@ -40,6 +45,8 @@ func main() {
 		fatal("GifHound couldn't open its library in\n" + root + "\n\n" + err.Error())
 	}
 	a.ContainTemp()
+	a.JustUpdated = updated
+	go a.CleanupUpdate()
 	go a.AutoCheckLinks()
 	srv, err := NewServer(a, "127.0.0.1:0")
 	if err != nil {
@@ -60,6 +67,7 @@ func main() {
 	defer w.Destroy()
 	plat.hwnd = uintptr(w.Window())
 	plat.ui = func(f func()) { w.Dispatch(f) }
+	plat.quit = func() { w.Dispatch(func() { w.Terminate() }) }
 	styleTitleBar(plat.hwnd)
 	w.SetSize(640, 520, webview2.HintMin)
 	w.SetSize(1180, 820, webview2.HintNone)

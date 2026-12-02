@@ -9,21 +9,23 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 )
 
 const (
 	appName    = "GifHound"
-	appVersion = "0.3.2"
+	appVersion = "0.4.0"
 )
 
 // Platform is everything that talks to Windows itself.
 type Platform interface {
-	CopyFiles(paths []string) error // put files on the clipboard, like Explorer's Copy
-	PasteToPrevious() error         // hide GifHound, refocus the app you came from, press Ctrl+V
-	BackToPrevious()                // hide GifHound and refocus the app you came from
-	StartDrag(path string) error    // drag a file out of the window
-	Reveal(path string)             // show a file or folder in Explorer
-	OpenURL(u string)               // open a web page in the default browser
+	CopyFiles(paths []string) error  // put files on the clipboard, like Explorer's Copy
+	PasteToPrevious() error          // hide GifHound, refocus the app you came from, press Ctrl+V
+	BackToPrevious()                 // hide GifHound and refocus the app you came from
+	StartDrag(path string) error     // drag a file out of the window
+	Reveal(path string)              // show a file or folder in Explorer
+	OpenURL(u string)                // open a web page in the default browser
+	ApplyUpdate(newExe string) error // swap in a downloaded GifHound.exe and restart
 }
 
 // Settings are saved in data/settings.json next to the app.
@@ -53,8 +55,10 @@ type App struct {
 	Fetch                 *Fetcher
 	Plat                  Platform
 	HotkeyErr             string
+	JustUpdated           bool // started by the updater; the UI says so once
 	links                 LinkCheck
 	TG                    *TGImport
+	updating              atomic.Bool
 
 	mu       sync.Mutex
 	settings Settings

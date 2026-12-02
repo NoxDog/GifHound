@@ -177,6 +177,10 @@ body.detail #gridbar>.hint{display:none}
 #rescue b{display:block;font-size:20px;color:var(--lime);text-shadow:0 0 10px rgba(157,255,110,.5);line-height:1.1}
 #rescue:hover{border-color:rgba(157,255,110,.5)}
 #rescue .bar{margin-top:6px}
+#sUpdBox{padding:10px 12px;border-radius:12px;border:1px solid rgba(157,255,110,.3);background:linear-gradient(180deg,rgba(157,255,110,.08),rgba(47,243,207,.03))}
+#sUpdNotes{max-height:170px;overflow:auto;font-size:12.5px;line-height:1.5;color:#d6ecf7}
+#sUpdNotes h4{margin:4px 0 2px;font-size:12.5px;color:var(--lime)}
+#sUpdNotes ul{margin:2px 0 4px;padding-left:18px}
 .nolinks #rescue,.nolinks #vDeadChip,.nolinks .tile .ribbon{display:none!important}
 .sugchip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;border:1px dashed rgba(63,212,255,.45);font-size:12px;color:#aee6ff;cursor:pointer}
 .sugchip:hover{border-style:solid;background:rgba(63,212,255,.12);color:#fff}
@@ -448,6 +452,10 @@ body.picker #pickhint{display:inline}
         <label>ffmpeg (for conversion)</label><div class="row"><span id="sFf"></span><button class="btn small aqua" id="sFfGo">Download ffmpeg</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sFfBar"><i></i></div></div>
         <label>Backup</label><div class="row"><button class="btn small lime" id="sBackup">Back up now</button><button class="btn small" id="sBackups">Open backups</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sBkBar"><i></i></div><span class="hint" id="sBkNote">Zips every GIF, tag and setting into the backups folder.</span></div>
         <label>Dead-link checker</label><div class="row"><div class="toggle" id="sLinkOn" title="Turn the dead-link checker on or off"></div><button class="btn small" id="sLinks">Check links now</button><span class="hint" id="sLinkNote"></span></div>
+        <label>Updates</label><div class="row"><button class="btn small aqua" id="sUpd">Check for updates</button><span class="hint" id="sUpdNote"></span></div>
+        <label></label><div id="sUpdBox" style="display:none"><div id="sUpdNotes"></div>
+          <div class="row" style="margin-top:8px"><button class="btn small lime" id="sUpdGo">Update now</button><button class="btn small" id="sUpdPage">Release page</button><div class="bar" style="flex:1;min-width:100px;display:none" id="sUpdBar"><i></i></div></div>
+          <div class="hint" style="margin-top:6px">Only GifHound.exe is replaced. Your GIFs, tags and settings stay exactly as they are. GifHound restarts by itself.</div></div>
         <label>Everything is stored in</label><div class="row"><b id="sRoot" style="font-weight:500;user-select:text"></b><button class="btn small" id="sOpen">Open folder</button></div>
       </div>
     </div>
@@ -518,6 +526,7 @@ async function loadState(){S.state=await api("state");S.settings=S.state.setting
   $("#failN").textContent=S.state.failed||"";
   $$("#sort button").forEach(b=>b.classList.toggle("on",b.dataset.s===S.sort));
   if(S.state.hotkeyErr) toast(S.state.hotkeyErr,"err");
+  if(S.state.updated) toast("Updated to GifHound "+S.state.version+". Your library is just as you left it.","ok");
 }
 let loadSeq=0;
 async function load(keepCur){
@@ -979,7 +988,7 @@ $("#bSettings").onclick=async()=>{await loadState();fillSettings();openModal("mS
 function fillSettings(){const s=S.settings;$("#sHotkey").value=s.hotkey;$("#sAuto").classList.toggle("on",s.autoPaste);$("#sAsGif").classList.toggle("on",s.sendAsGif);
   $$("#sMax button").forEach(b=>b.classList.toggle("on",+b.dataset.v===s.maxSendMB));$("#sTile").value=s.tileSize;renderFxSettings();
   $("#sFf").innerHTML=S.state.ffmpeg?`<span style="color:var(--lime)">Installed</span>`:`<span style="color:var(--amber)">Not installed</span>`;$("#sFfGo").style.display=S.state.ffmpeg?"none":"";
-  $("#sRoot").textContent=S.state.root;$("#sVer").textContent="GifHound "+S.state.version;
+  $("#sRoot").textContent=S.state.root;renderUpd();$("#sVer").textContent="GifHound "+S.state.version;
   if(S.state.hotkeyErr)$("#sHotErr").textContent=S.state.hotkeyErr;
   const st=S.state.links||{};$("#sLinkNote").textContent=st.last?`Last checked ${new Date(st.last*1000).toLocaleString()}: ${st.dead} dead, ${st.ok} alive.`:"Checks every saved link weekly by itself.";renderLinkSetting()}
 const saveSettings=()=>api("settings",S.settings).catch(e=>toast(e.message,"err"));
@@ -998,6 +1007,28 @@ $("#sOpen").onclick=()=>api("reveal",{});
 $("#sBackups").onclick=()=>api("reveal",{what:"backups"});
 $("#sBackup").onclick=async()=>{$("#sBackup").disabled=true;$("#sBkBar").style.display="";$("#sBkNote").textContent="Backing up…";await api("backup",{}).catch(e=>toast(e.message,"err"))};
 $("#sLinks").onclick=()=>startLinkCheck();
+/* updates */
+let updInfo=null;
+function mdLite(t){const out=[];let ul=false;
+  for(let line of String(t||"").split(/\r?\n/)){line=line.trim();
+    if(/^Windows SmartScreen/i.test(line)||/^\*\*Download/i.test(line))continue;
+    const fmt=x=>esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`(.+?)`/g,"<b>$1</b>");
+    if(/^[-*] /.test(line)){if(!ul){out.push("<ul>");ul=true}out.push("<li>"+fmt(line.slice(2))+"</li>");continue}
+    if(ul){out.push("</ul>");ul=false}
+    if(/^#{1,3} /.test(line)){const h=line.replace(/^#+ /,"");if(!/^GifHound v/i.test(h))out.push("<h4>"+fmt(h)+"</h4>");continue}
+    if(line)out.push("<div>"+fmt(line)+"</div>")}
+  if(ul)out.push("</ul>");return out.join("")}
+function renderUpd(){const n=$("#sUpdNote"),box=$("#sUpdBox");
+  if(!updInfo){n.textContent="You have GifHound "+(S.state.version||"")+".";box.style.display="none";return}
+  if(updInfo.newer){n.innerHTML=`<span style="color:var(--lime)">GifHound ${esc(updInfo.latest)} is out.</span> You have ${esc(updInfo.current)}.`;
+    $("#sUpdNotes").innerHTML=mdLite(updInfo.notes)||"No notes for this release.";box.style.display=""}
+  else{n.textContent=`You're up to date (GifHound ${updInfo.current}).`;box.style.display="none"}}
+$("#sUpd").onclick=async()=>{const b=$("#sUpd");b.disabled=true;$("#sUpdNote").textContent="Checking GitHub…";
+  try{updInfo=await api("update/check");renderUpd()}catch(e){$("#sUpdNote").textContent=e.message}finally{b.disabled=false}};
+$("#sUpdPage").onclick=()=>{if(updInfo&&updInfo.page)api("open",{url:updInfo.page})};
+$("#sUpdGo").onclick=async()=>{$("#sUpdGo").disabled=true;$("#sUpd").disabled=true;$("#sUpdBar").style.display="";$("#sUpdBar i").style.width="0";
+  $("#sUpdNote").textContent="Downloading the update…";
+  try{await api("update/install",{})}catch(e){$("#sUpdGo").disabled=false;$("#sUpd").disabled=false;$("#sUpdBar").style.display="none";$("#sUpdNote").textContent=e.message}};
 function renderLinkSetting(){const off=!!S.settings.noLinkCheck;$("#sLinkOn").classList.toggle("on",!off);$("#sLinks").style.display=off?"none":"";
   if(off)$("#sLinkNote").textContent="Off. GifHound won't check links or show rescued GIFs."}
 $("#sLinkOn").onclick=()=>{S.settings.noLinkCheck=!S.settings.noLinkCheck;applyLinkCheck();saveSettings();
@@ -1016,6 +1047,10 @@ function connect(){
       if(d.finished){linkProg=null;S.state.links=d.stats;renderRescue();renderCounts();
         toast(d.stats.dead?`Link check done: ${d.stats.dead} original link${d.stats.dead===1?" is":"s are"} dead. Your copies are safe.`:"Link check done: every link still works","ok")}
       else if(!S.settings.noLinkCheck){linkProg=d;renderRescue()}}
+    if(ev.type==="update"){const d=ev.data;
+      if(d.total)$("#sUpdBar i").style.width=(100*d.done/d.total)+"%";
+      if(d.restarting){$("#sUpdBar i").style.width="100%";$("#sUpdNote").textContent="Installing… GifHound will restart in a moment.";toast("Updating to GifHound "+d.latest+". Restarting…","ok")}
+      if(d.finished&&d.error){$("#sUpdGo").disabled=false;$("#sUpd").disabled=false;$("#sUpdBar").style.display="none";$("#sUpdNote").textContent="Update failed: "+d.error;toast("Update failed: "+d.error,"err")}}
     if(ev.type==="backup"){const d=ev.data;
       if(d.total)$("#sBkBar i").style.width=(100*d.done/d.total)+"%";
       if(d.finished){$("#sBackup").disabled=false;$("#sBkBar").style.display="none";
